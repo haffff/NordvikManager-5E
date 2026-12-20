@@ -62,6 +62,16 @@ export const setWeaponAuto = (weapon, auto) =>
       }
     : { ...weapon, auto: false };
 
+/**
+ * Automatic numbers switched off for the game: an automatic weapon keeps its numbers as typed
+ * ones. `autoPaused` holds what was typed before, for when they are switched on again.
+ */
+export const pauseWeapon = (weapon, numbers) =>
+  weapon.auto ? { ...weapon, ...numbers, auto: false, autoPaused: { attackBonus: weapon.attackBonus, damage: weapon.damage } } : weapon;
+
+/** Switched on again: automatic as before. A weapon whose numbers were typed meanwhile keeps them. */
+export const resumeWeapon = ({ autoPaused, ...weapon }) => (autoPaused ? { ...weapon, ...autoPaused, auto: true } : weapon);
+
 /** The calculation's fields for a weapon from the SRD data. */
 export const weaponRules = (item) => {
   const properties = (item.property ?? []).map((p) => String(p?.uid ?? p).split("|")[0]);

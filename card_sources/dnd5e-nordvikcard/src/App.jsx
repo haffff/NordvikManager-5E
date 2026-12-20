@@ -43,6 +43,8 @@ function CharacterSheet({ Api: cardApi, gameId }) {
   rollModeRef.current = rollMode;
   const Api = React.useMemo(() => withRollMode(cardApi, () => rollModeRef.current, () => setRollMode("normal")), [cardApi]);
   const [config, setConfig] = React.useState(undefined);
+  // 5E Card Settings → Automatic numbers. On unless the GM switched them off; undefined while loading.
+  const [automations, setAutomations] = React.useState(undefined);
   const [tab, setTab] = React.useState("stats");
   // Jumping between a feat and its counter: the tab to show and what to highlight there.
   const [counterFocus, setCounterFocus] = React.useState(null);
@@ -69,7 +71,14 @@ function CharacterSheet({ Api: cardApi, gameId }) {
     };
   }, [gameId]);
 
-  if (!config) return <div className="dnd5e_loading">Loading character…</div>;
+  React.useEffect(() => {
+    const onChange = (property) => setAutomations(String(property?.value ?? "true") !== "false");
+    Api.Properties.Global.Subscribe(gameId, "dnd5e_automatic_numbers", onChange);
+    Api.Properties.Global.Get(gameId, "dnd5e_automatic_numbers").then(onChange, () => onChange(null));
+    return () => Api.Properties.Global.Unsubscribe(gameId, "dnd5e_automatic_numbers", onChange);
+  }, [gameId]);
+
+  if (!config || automations === undefined) return <div className="dnd5e_loading">Loading character…</div>;
 
   return (
     <div
@@ -102,7 +111,7 @@ function CharacterSheet({ Api: cardApi, gameId }) {
           <CharacterInfo5E Api={Api} />
           <div className="dnd5e_stats_boxes">
             <ProficencyBonus5E Api={Api} />
-            <ArmorClass5E Api={Api} />
+            <ArmorClass5E Api={Api} automations={automations} />
             <SingleValue5E
               Api={Api}
               propertyName="initiative"
@@ -121,7 +130,7 @@ function CharacterSheet({ Api: cardApi, gameId }) {
             <Skills5E Api={Api} skills={config.skills} />
             <div className="dnd5e_stats_column">
               <DeathSaves Api={Api} />
-              <Weapons5E Api={Api} />
+              <Weapons5E Api={Api} automations={automations} />
               <Inventory5E Api={Api} />
             </div>
           </div>

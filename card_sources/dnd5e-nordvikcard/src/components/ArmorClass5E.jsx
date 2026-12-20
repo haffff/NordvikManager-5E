@@ -5,7 +5,8 @@ import { armorClass } from "../rules";
 
 // Armor Class ("armor"): worked out from the equipped inventory items, or typed by hand.
 // Typing a number turns the calculation off. A sheet that already had a number keeps it.
-export const ArmorClass5E = ({ Api }) => {
+// automations: false when the GM switched automatic numbers off; the number then stays as it is.
+export const ArmorClass5E = ({ Api, automations = true }) => {
   const [armor, setArmor] = useProperty([Api, "armor", 0]);
   const [dexterity] = useProperty([Api, "dexterity_mod", 0]);
   const [items, count] = usePropertyList([Api, "inventory", true]);
@@ -28,8 +29,8 @@ export const ArmorClass5E = ({ Api }) => {
   const calculated = loaded ? armorClass(items, dexterity) : null;
 
   React.useEffect(() => {
-    if (auto && calculated !== null && armor !== undefined && Number(armor) !== calculated) setArmor(calculated);
-  }, [auto, calculated, armor]);
+    if (automations && auto && calculated !== null && armor !== undefined && Number(armor) !== calculated) setArmor(calculated);
+  }, [automations, auto, calculated, armor]);
 
   React.useEffect(() => {
     setInputValue(armor ?? "");
@@ -59,9 +60,11 @@ export const ArmorClass5E = ({ Api }) => {
           setArmor(parseInt(inputValue));
         }}
       />
-      <label className="dnd5e_auto_toggle" title="Work it out from Dexterity and the worn armor in the inventory">
-        <input type="checkbox" checked={!!auto} onChange={(e) => toggle(e.target.checked)} /> Auto
-      </label>
+      {automations && (
+        <label className="dnd5e_auto_toggle" title="Work it out from Dexterity and the worn armor in the inventory">
+          <input type="checkbox" checked={!!auto} onChange={(e) => toggle(e.target.checked)} /> Auto
+        </label>
+      )}
     </div>
   );
 };

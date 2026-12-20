@@ -29,7 +29,8 @@ Needs NordvikManager 0.0.5 or newer.
 - **Spells:** pick the spellcasting ability for the save DC and attack bonus, and set how many slots the character
   has. Cast asks which slot to spend; rests give them back.
 - **Automatic numbers:** Armor Class from worn armor and weapon bonuses from abilities. Turn **Auto** off to type
-  your own; numbers typed before this version stay as they are.
+  your own; numbers typed before this version stay as they are. A GM can switch both off for the whole game in
+  5E Settings → Card Settings → Automatic numbers.
 - **Hit Dice:** rolling one heals and marks it used.
 - **5E Settings → Hide monster rolls from players** sends the GM's monster card rolls only to the GM, and adds those
   monsters to the turn order hidden.

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  armorClass, armorFromSrd, castNote, checkBonus, nextProficiency, passiveScore, setWeaponAuto, spellNumbers, weaponNumbers, weaponRules,
+  armorClass, armorFromSrd, castNote, checkBonus, nextProficiency, passiveScore, pauseWeapon, resumeWeapon, setWeaponAuto, spellNumbers, weaponNumbers, weaponRules,
 } from "./rules.js";
 
 const mods = { strength: "3", dexterity: "1", spell: "4", proficiency: "2" }; // stored values are text
@@ -26,6 +26,19 @@ test("an automatic weapon follows the character", () => {
   assert.equal(weaponNumbers({ ...sword, ability: "spell" }, mods).attackBonus, "+7");
   assert.deepEqual(weaponNumbers({ auto: true, ability: "strength", damageDice: "1d6" }, { strength: "-1", proficiency: "2" }), { attackBonus: "+1", damage: "1d6-1" });
   assert.equal(weaponNumbers({ auto: true, ability: "dexterity", damageDice: "" }, mods).damage, ""); // a net
+});
+
+test("automatic numbers switched off: a weapon keeps its numbers, and goes back to automatic", () => {
+  const sword = { name: "Longsword", attackBonus: "+0", damage: "1d8", auto: true, ability: "strength", damageDice: "1d8", magicBonus: 1 };
+  const numbers = weaponNumbers(sword, mods);
+  const paused = pauseWeapon(sword, numbers);
+  assert.deepEqual(weaponNumbers(paused, { strength: "9", proficiency: "9" }), numbers); // no longer follows the character
+  assert.deepEqual(resumeWeapon(paused), sword);
+  // Typed meanwhile, or never automatic: left alone.
+  const typed = { ...paused, attackBonus: "+9", autoPaused: undefined };
+  assert.deepEqual([resumeWeapon(typed).auto, resumeWeapon(typed).attackBonus], [false, "+9"]);
+  const manual = { name: "Club", attackBonus: "+2", damage: "1d4" };
+  assert.deepEqual([pauseWeapon(manual, numbers), resumeWeapon(manual)], [manual, manual]);
 });
 
 test("SRD weapons: finesse, ranged, magic (5.1 and 5.2 spellings)", () => {

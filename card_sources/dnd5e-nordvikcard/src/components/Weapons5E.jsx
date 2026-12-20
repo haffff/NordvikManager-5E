@@ -4,7 +4,7 @@ import { usePropertyList } from "../../hooks/usePropertyList";
 import { useItemsData } from "../../hooks/useItemsData";
 import { useProperty } from "../../hooks/useProperty";
 import { DMGTYPE_LABEL, entriesToText, resolveTypeLabel, mkId } from "../srdHelpers";
-import { WEAPON_ABILITIES, setWeaponAuto, weaponNumbers, weaponRules } from "../rules";
+import { WEAPON_ABILITIES, pauseWeapon, resumeWeapon, setWeaponAuto, weaponNumbers, weaponRules } from "../rules";
 
 // SRD item types that count as weapons (melee / ranged).
 const WEAPON_TYPES = new Set(["M", "R"]);
@@ -115,8 +115,37 @@ const WeaponSearchPanel = ({ itemsData, onAdd, onClose }) => {
   );
 };
 
-export const Weapons5E = ({ Api }) => {
+// The GM switched automatic numbers off (or on again): each automatic weapon keeps its numbers
+// as typed ones (or is calculated again). Everything is read just before saving, so a value
+// still loading is never written down.
+const useAutomationSwitch = (Api, automations, weapons, updateWeapon) => {
+  React.useEffect(() => {
+    let stale = false; // the switch or the list changed: the next run goes on from there
+    const affected = (weapon) => (automations ? weapon.autoPaused : weapon.auto);
+    if (!weapons.some(affected)) return undefined;
+    const read = async (name) => (await Api.Properties.Get(name))?.value;
+    (async () => {
+      const ability = await read("spell_ability");
+      const mods = {
+        strength: await read("strength_mod"),
+        dexterity: await read("dexterity_mod"),
+        proficiency: await read("proficiency_bonus"),
+        spell: ability ? await read(`${ability}_mod`) : 0,
+      };
+      for (let i = 0; i < weapons.length; i++) {
+        const stored = await read(`weapons_${i}`);
+        const weapon = stored ? JSON.parse(stored) : null;
+        if (stale) return;
+        if (weapon && affected(weapon)) await updateWeapon(i, automations ? resumeWeapon(weapon) : pauseWeapon(weapon, weaponNumbers(weapon, mods)));
+      }
+    })().catch((e) => console.warn("Automatic numbers:", e)); // e.g. a player who may only view this sheet
+    return () => { stale = true; };
+  }, [Api, automations, weapons]);
+};
+
+export const Weapons5E = ({ Api, automations = true }) => {
   const [weapons, , addWeapon, removeWeapon, updateWeapon] = usePropertyList([Api, "weapons", true]);
+  useAutomationSwitch(Api, automations, weapons, updateWeapon);
   const [edit, setEdit] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const itemsData = useItemsData(Api);
@@ -146,7 +175,7 @@ export const Weapons5E = ({ Api }) => {
           {edit ? "✓ Done" : "Edit"}
         </button>
       </div>
-      {searchOpen && <WeaponSearchPanel itemsData={itemsData} onAdd={addWeapon} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <WeaponSearchPanel itemsData={itemsData} onAdd={(weapon) => addWeapon(automations ? weapon : pauseWeapon(weapon))} onClose={() => setSearchOpen(false)} />}
       {weapons.length > 0 && (
         <div className="dnd5e_inventory_header">
           <div className="dnd5e_weapon_col_icon" />
@@ -169,6 +198,7 @@ export const Weapons5E = ({ Api }) => {
             Api={Api}
             item={weapon}
             mods={mods}
+            automations={automations}
             needsSpellAbility={!!weapon.auto && weapon.ability === "spell" && !spellAbility}
             index={index}
             edit={edit}
@@ -231,7 +261,7 @@ const WeaponRulesEditor = ({ item, needsSpellAbility, onChange }) => {
   );
 };
 
-const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edit, onDragStart, updateItem, onDrop }) => {
+const WeaponItem = ({ Api, item, mods, automations, needsSpellAbility, index, removeItem, edit, onDragStart, updateItem, onDrop }) => {
   const [name, setName] = React.useState(item.name ?? "");
   const [attackBonus, setAttackBonus] = React.useState(item.attackBonus ?? "+0");
   const [damage, setDamage] = React.useState(item.damage ?? "");
@@ -240,6 +270,9 @@ const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edi
   const [actionArgs, setActionArgs] = React.useState(item.actionArgs ?? "");
   const [expanded, setExpanded] = React.useState(false);
   const [dragOver, setDragOver] = React.useState(false);
+  // Also changed from outside this row, when automatic numbers are switched off or on.
+  React.useEffect(() => setAttackBonus(item.attackBonus ?? "+0"), [item.attackBonus]);
+  React.useEffect(() => setDamage(item.damage ?? ""), [item.damage]);
 
   // With changes that were saved but haven't come back yet: leaving one field and clicking the next saves twice.
   const latest = React.useRef(item);
@@ -248,6 +281,13 @@ const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edi
   const save = (overrides = {}) => {
     latest.current = { ...latest.current, name, attackBonus, damage, damageType, action, actionArgs, ...overrides };
     updateItem(index, latest.current);
+  };
+
+  // Typed numbers stay: switching automatic numbers on again won't replace them.
+  const saveNumbers = () => {
+    if (item.auto) return;
+    const typed = attackBonus !== (item.attackBonus ?? "+0") || damage !== (item.damage ?? "");
+    save(typed ? { autoPaused: undefined } : {});
   };
 
   // Calculated for an automatic weapon, else what was typed.
@@ -325,7 +365,7 @@ const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edi
             className="dnd5e_weapon_field_input"
             value={numbers.attackBonus}
             onChange={(e) => setAttackBonus(e.target.value)}
-            onBlur={() => !item.auto && save()}
+            onBlur={saveNumbers}
             placeholder="+0"
             readOnly={!!item.auto}
             title={needsSpellAbility ? SPELL_ABILITY_HINT : item.auto ? "Calculated. Turn Auto off in Edit to type your own." : undefined}
@@ -338,7 +378,7 @@ const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edi
                 className="dnd5e_weapon_field_input"
                 value={numbers.damage}
                 onChange={(e) => setDamage(e.target.value)}
-                onBlur={() => !item.auto && save()}
+                onBlur={saveNumbers}
                 readOnly={!!item.auto}
                 placeholder="1d6"
               />
@@ -372,11 +412,13 @@ const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edi
       </div>
       {edit && (
         <div className="dnd5e_inventory_edit_extras">
-          <WeaponRulesEditor
-            item={item}
-            needsSpellAbility={needsSpellAbility}
-            onChange={(changes) => save(rulesOf(typeof changes === "function" ? changes({ ...latest.current, damage }) : changes))}
-          />
+          {automations && (
+            <WeaponRulesEditor
+              item={item}
+              needsSpellAbility={needsSpellAbility}
+              onChange={(changes) => save(rulesOf(typeof changes === "function" ? changes({ ...latest.current, damage }) : changes))}
+            />
+          )}
           <input
             className="dnd5e_inventory_action_input"
             placeholder="Action name (default: dnd_attack)"
