@@ -60,11 +60,32 @@
       }
     },
     {
+      "id": "d363e09a-8550-41ff-8ae5-510bc7c2dac9",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "The card's name",
+        "Name": "hd_card",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "9d4f6f38-5d50-4cc1-aeaf-d3d17a473a5e",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "Character Name on the sheet (monsters have none)",
+        "ParentId": "%cardId%",
+        "PropertyName": "character_name",
+        "Output": "hd_character",
+        "DefaultValue": ""
+      }
+    },
+    {
       "id": "eaede2c0-a529-5f4d-a74b-04bf28b5bb76",
       "Type": "RunScript",
       "Data": {
-        "Label": "Dice left",
-        "Script": "var int = function (v, fallback) { var n = parseInt(v, 10); return isNaN(n) ? fallback : n; };\nvar left = int(vars.hd_total, 0) - int(vars.hd_used, 0);\nreturn { hd_left: left, hd_dice: \"1d\" + Math.max(1, int(vars.hd_size, 8)) + (int(vars.hd_con, 0) < 0 ? \"\" : \"+\") + int(vars.hd_con, 0) };"
+        "Label": "Dice left, and whose roll",
+        "Include": "dnd5e_rolls.js",
+        "Script": "var int = function (v, fallback) { var n = parseInt(v, 10); return isNaN(n) ? fallback : n; };\nvar left = int(vars.hd_total, 0) - int(vars.hd_used, 0);\nreturn { hd_who: nameOf(vars.hd_character, vars.hd_card), hd_left: left, hd_dice: \"1d\" + Math.max(1, int(vars.hd_size, 8)) + (int(vars.hd_con, 0) < 0 ? \"\" : \"+\") + int(vars.hd_con, 0) };"
       }
     },
     {
@@ -120,7 +141,7 @@
         "Label": "The roll",
         "Template": "Roll",
         "RollVariable": "hd_roll",
-        "Title": "%q:{cardId}.name%: %hd_title%",
+        "Title": "%hd_who%: %hd_title%",
         "Message": "%hd_message%"
       }
     }

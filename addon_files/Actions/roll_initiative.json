@@ -20,9 +20,20 @@
       "id": "a7b59bf9-485a-5302-a386-16951d3acf4b",
       "Type": "SetVariable",
       "Data": {
-        "Label": "Whose roll",
+        "Label": "Whose roll: the card's name, unless the sheet has a Character Name",
         "Name": "init_name",
         "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "0dd20c9f-2072-4fbc-81dd-305ed20ec2d3",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "Character Name on the sheet (monsters have none)",
+        "ParentId": "%cardId%",
+        "PropertyName": "character_name",
+        "Output": "init_character",
+        "DefaultValue": ""
       }
     },
     {
@@ -31,7 +42,7 @@
       "Data": {
         "Label": "Dice and who sees it",
         "Include": "dnd5e_rolls.js",
-        "Script": "var roll = d20(vars.bonus, vars.mode);\nreturn { init_dice: roll.dice, init_note: roll.note, init_to: whisperTo(vars) };"
+        "Script": "var roll = d20(vars.bonus, vars.mode);\nreturn { init_name: nameOf(vars.init_character, vars.init_name), init_dice: roll.dice, init_note: roll.note, init_to: whisperTo(vars) };"
       }
     },
     {

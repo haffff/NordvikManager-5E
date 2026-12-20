@@ -17,12 +17,23 @@
       }
     },
     {
+      "id": "d9e663fd-b438-4057-bb8b-b5ac56a7b139",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "Character Name on the sheet (monsters have none)",
+        "ParentId": "%cardId%",
+        "PropertyName": "character_name",
+        "Output": "d20_character",
+        "DefaultValue": ""
+      }
+    },
+    {
       "id": "507c2b71-a3e4-51e3-abd1-5cb7fdd5afef",
       "Type": "RunScript",
       "Data": {
         "Label": "Dice, title and who sees it",
         "Include": "dnd5e_rolls.js",
-        "Script": "var roll = d20(vars.d20_bonus, vars.mode);\nvar who = String(vars.d20_who || \"\");\nvar title = String(vars.d20_title || \"Check\").replace(/_/g, \" \");\ntitle = title.charAt(0).toUpperCase() + title.slice(1);\nreturn { d20_dice: roll.dice, d20_note: roll.note, d20_to: whisperTo(vars), d20_fullTitle: who ? who + \": \" + title : title };"
+        "Script": "var roll = d20(vars.d20_bonus, vars.mode);\nvar who = nameOf(vars.d20_character, vars.d20_who);\nvar title = String(vars.d20_title || \"Check\").replace(/_/g, \" \");\ntitle = title.charAt(0).toUpperCase() + title.slice(1);\nreturn { d20_dice: roll.dice, d20_note: roll.note, d20_to: whisperTo(vars), d20_fullTitle: who ? who + \": \" + title : title };"
       }
     },
     {

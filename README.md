@@ -24,6 +24,8 @@ Needs NordvikManager 0.0.5 or newer.
   d20 roll. Attack messages have a damage button; after a natural 20 it rolls twice the dice.
 - **Initiative:** a GM's roll goes straight into the map's turn order. A player's roll has a button in chat that
   only the GM can use. Roll again to change it.
+- **Names:** initiative, checks, saves and Hit Dice use the Character Name on the sheet, or the card's name when it
+  is empty.
 - **Spells:** pick the spellcasting ability for the save DC and attack bonus, and set how many slots the character
   has. Cast asks which slot to spend; rests give them back.
 - **Automatic numbers:** Armor Class from worn armor and weapon bonuses from abilities. Turn **Auto** off to type

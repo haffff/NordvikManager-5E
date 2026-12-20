@@ -7,6 +7,11 @@ function whisperTo(vars) {
   return hidden ? String(vars.playerId) : "";
 }
 
+/** Who a roll is by: the Character Name on the sheet, or the card's name when that is empty. */
+function nameOf(character, cardName) {
+  return String(character || "").trim() || String(cardName || "");
+}
+
 /** Typed dice without spaces and with plain minus signs. "—" or "-" means there are none. */
 function cleanFormula(text) {
   var formula = String(text == null ? "" : text).trim().replace(/[\u2212\u2013\u2014]/g, "-");

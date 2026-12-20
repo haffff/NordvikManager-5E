@@ -161,8 +161,8 @@ test("a monster's save shows its DC and offers the damage", () => {
 // ── Hit Dice ──────────────────────────────────────────────────────────────────
 
 test("a Hit Die heals at least 1 and never past the maximum", () => {
-  const before = run("roll_hit_die", { hd_total: "5", hd_used: "2", hd_size: "10", hd_con: "-1" });
-  assert.deepEqual(before, { hd_left: 3, hd_dice: "1d10-1" });
+  const before = run("roll_hit_die", { hd_total: "5", hd_used: "2", hd_size: "10", hd_con: "-1", hd_card: "Lia" });
+  assert.deepEqual(before, { hd_who: "Lia", hd_left: 3, hd_dice: "1d10-1" });
   assert.equal(run("roll_hit_die", { hd_total: "3", hd_used: "3" }).hd_left, 0);
 
   const heal = (card, result) => {
@@ -178,6 +178,18 @@ test("a Hit Die heals at least 1 and never past the maximum", () => {
   assert.equal(heal({ ...card, hp: "3", maxhp: "0" }, 4).hp, 7); // no maximum on the sheet
   // The last die went to another roll in the meantime.
   assert.deepEqual(heal({ ...card, hitdice: "5" }, 7), { ...card, hitdice: "5", hd_message: "This roll doesn't count." });
+});
+
+test("checks, saves and Hit Dice go by the Character Name on the sheet, or the card's name", () => {
+  const title = (vars) => run("roll_d20", { d20_title: "Arcana Check", d20_who: "Card", ...vars }).d20_fullTitle;
+  assert.equal(title({ d20_character: " Lia " }), "Lia: Arcana Check");
+  assert.equal(title({ d20_character: "" }), "Card: Arcana Check");
+  assert.equal(run("roll_hit_die", { hd_card: "Card", hd_character: "Lia" }).hd_who, "Lia");
+  assert.equal(run("roll_hit_die", { hd_card: "Card", hd_character: "" }).hd_who, "Card");
+  for (const [name, output] of [["roll_d20", "d20_character"], ["roll_hit_die", "hd_character"]]) {
+    const read = actions[name].content.find((s) => s.Data.Output === output);
+    assert.deepEqual([read.Data.ParentId, read.Data.PropertyName], ["%cardId%", "character_name"]);
+  }
 });
 
 // ── Initiative ────────────────────────────────────────────────────────────────
@@ -200,6 +212,19 @@ test("without a token a card has its own entry, also next to one with the same n
   // Its token replaces that entry.
   const placed = initiative({ init_order: order, init_stored: "e1", init_tokens: [{ id: "t1", cardId: "card-1" }] });
   assert.deepEqual([placed.init_add, placed.init_remove], [[{ elementId: "t1", name: "" }], [{ entryId: "e1" }]]);
+});
+
+test("a character goes by the Character Name on the sheet, in chat and in the turn order", () => {
+  const title = (vars) => run("roll_initiative", { init_name: "Card", ...vars }).init_name;
+  assert.equal(title({ init_character: " Lia " }), "Lia");
+  assert.equal(title({ init_character: "" }), "Card");
+  assert.equal(title({}), "Card");
+  assert.equal(initiative({ init_character: "Lia" }).init_add[0].name, "Lia");
+  assert.equal(initiative({ init_character: "Lia", init_tokens: [{ id: "t1", cardId: "card-1" }] }).init_add[0].name, "Lia");
+  for (const [name, card] of [["roll_initiative", "%cardId%"], ["apply_initiative", "%init_card%"]]) {
+    const read = actions[name].content.find((s) => s.Data.Output === "init_character");
+    assert.deepEqual([read.Data.ParentId, read.Data.PropertyName], [card, "character_name"]);
+  }
 });
 
 test("the highest starts, unless the fight has moved on", () => {

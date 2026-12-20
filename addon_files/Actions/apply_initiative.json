@@ -46,11 +46,22 @@
       }
     },
     {
+      "id": "6312f0f8-a103-4313-8e7f-3ab764ba023a",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "Character Name on the sheet (monsters have none)",
+        "ParentId": "%init_card%",
+        "PropertyName": "character_name",
+        "Output": "init_character",
+        "DefaultValue": ""
+      }
+    },
+    {
       "id": "35bd0a94-7de3-5907-aac1-3387099d90b4",
       "Type": "RunScript",
       "Data": {
         "Label": "What to add, change and remove",
-        "Script": "var order = vars.init_order || {}, entries = order.Entries || [];\nvar same = function (a, b) { return String(a || \"\").toLowerCase() === String(b || \"\").toLowerCase(); };\nvar tokens = (vars.init_tokens || []).filter(function (t) { return same(t.cardId, vars.init_card); });\n// The card's entry without a token, from an earlier roll. Found by id: two goblins share a name.\nvar own = entries.filter(function (e) { return !e.ElementId && vars.init_stored && same(e.Id, vars.init_stored); })[0];\nvar add = [], change = [], remove = [];\ntokens.forEach(function (t) {\n  var entry = entries.filter(function (e) { return same(e.ElementId, t.id); })[0];\n  if (entry) change.push({ entryId: entry.Id }); else add.push({ elementId: t.id, name: \"\" });\n});\nif (tokens.length) { if (own) remove.push({ entryId: own.Id }); }\nelse if (own) change.push({ entryId: own.Id });\nelse add.push({ elementId: \"\", name: String(vars.init_name || \"Character\") });\n// Still on the first turn of round 1: the highest initiative starts, whoever was added first.\nvar atStart = !entries.length || (order.Round === 1 && (!order.CurrentEntryId || same(order.CurrentEntryId, entries[0].Id)));\nreturn { init_add: add, init_change: change, init_remove: remove, init_atStart: String(atStart), init_hidden: String(!!vars.init_to) };"
+        "Script": "var order = vars.init_order || {}, entries = order.Entries || [];\nvar same = function (a, b) { return String(a || \"\").toLowerCase() === String(b || \"\").toLowerCase(); };\nvar tokens = (vars.init_tokens || []).filter(function (t) { return same(t.cardId, vars.init_card); });\n// The card's entry without a token, from an earlier roll. Found by id: two goblins share a name.\nvar own = entries.filter(function (e) { return !e.ElementId && vars.init_stored && same(e.Id, vars.init_stored); })[0];\n// A character goes by the Character Name on the sheet; otherwise the token's name, or the card's.\nvar character = String(vars.init_character || \"\").trim();\nvar add = [], change = [], remove = [];\ntokens.forEach(function (t) {\n  var entry = entries.filter(function (e) { return same(e.ElementId, t.id); })[0];\n  if (entry) change.push({ entryId: entry.Id }); else add.push({ elementId: t.id, name: character });\n});\nif (tokens.length) { if (own) remove.push({ entryId: own.Id }); }\nelse if (own) change.push({ entryId: own.Id });\nelse add.push({ elementId: \"\", name: character || String(vars.init_name || \"Character\") });\n// Still on the first turn of round 1: the highest initiative starts, whoever was added first.\nvar atStart = !entries.length || (order.Round === 1 && (!order.CurrentEntryId || same(order.CurrentEntryId, entries[0].Id)));\nreturn { init_add: add, init_change: change, init_remove: remove, init_atStart: String(atStart), init_hidden: String(!!vars.init_to) };"
       }
     },
     {
