@@ -2,7 +2,7 @@ import React from "react";
 import { FaDice, FaMinus, FaPlus } from "react-icons/fa";
 import { useProperty } from "../../hooks/useProperty";
 import { spellNumbers } from "../rules";
-import { SLOT_LEVELS, ownedSlots, regainSlot, setPactLevel, setSlotMax, spendSlot } from "../spellSlots";
+import { SLOT_LEVELS, ownedSlots, regainSlot, setPactLevel, setSlotMax, slotDots, spendSlot } from "../spellSlots";
 
 const ABILITIES = ["intelligence", "wisdom", "charisma", "strength", "dexterity", "constitution"];
 
@@ -22,6 +22,41 @@ const NumberInput = ({ value, label, onChange }) => {
       <span>{label}</span>
       <input inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))} onBlur={() => onChange(draft)} />
     </label>
+  );
+};
+
+// One level's slots: a dot each (filled while it's left), or a count when there are many.
+// Any filled dot spends one, any empty one gets one back.
+const SlotCounter = ({ slot, onSpend, onRegain }) => {
+  const pact = slot.key === "pact";
+  const name = `${pact ? "Pact" : "Level"} ${slot.level}`;
+  const dots = slotDots(slot);
+
+  return (
+    <div
+      className={`dnd5e_slot${slot.left ? "" : " empty"}${pact ? " pact" : ""}`}
+      title={`${slot.left} of ${slot.max} left. Back on a ${pact ? "short or long" : "long"} rest`}
+    >
+      <span>{name}</span>
+      {dots ? (
+        <div className="dnd5e_slot_dots">
+          {dots.map((left, i) => (
+            <button
+              key={i}
+              className={`dnd5e_slot_dot${left ? " left" : ""}`}
+              aria-label={`${name}: ${left ? "spend a slot" : "get a slot back"}`}
+              onClick={left ? onSpend : onRegain}
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          <button title="Spend a slot" disabled={!slot.left} onClick={onSpend}><FaMinus size={8} /></button>
+          <strong>{slot.left}/{slot.max}</strong>
+          <button title="Get a slot back" disabled={slot.left >= slot.max} onClick={onRegain}><FaPlus size={8} /></button>
+        </>
+      )}
+    </div>
   );
 };
 
@@ -68,12 +103,12 @@ export const Spellcasting5E = ({ Api, casting, slots, applySlots }) => {
       ) : owned.length > 0 && (
         <div className="dnd5e_slots">
           {owned.map((slot) => (
-            <div key={slot.key} className={`dnd5e_slot${slot.left ? "" : " empty"}`} title={slot.key === "pact" ? "Back on a short or long rest" : "Back on a long rest"}>
-              <span>{slot.key === "pact" ? `Pact ${slot.level}` : `Level ${slot.level}`}</span>
-              <button title="Spend a slot" disabled={!slot.left} onClick={() => applySlots((s) => spendSlot(s, slot.key))}><FaMinus size={8} /></button>
-              <strong>{slot.left}/{slot.max}</strong>
-              <button title="Get a slot back" disabled={slot.left >= slot.max} onClick={() => applySlots((s) => regainSlot(s, slot.key))}><FaPlus size={8} /></button>
-            </div>
+            <SlotCounter
+              key={slot.key}
+              slot={slot}
+              onSpend={() => applySlots((s) => spendSlot(s, slot.key))}
+              onRegain={() => applySlots((s) => regainSlot(s, slot.key))}
+            />
           ))}
         </div>
       )}

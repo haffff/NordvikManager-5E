@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { castOptions, ownedSlots, parseSlots, regainSlot, restSlots, setPactLevel, setSlotMax, slotName, spendSlot } from "./spellSlots.js";
+import { castOptions, ownedSlots, parseSlots, regainSlot, restSlots, setPactLevel, setSlotMax, slotDots, slotName, spendSlot } from "./spellSlots.js";
 
 const slots = { 1: { max: 4, used: 1 }, 3: { max: 2, used: 2 }, pact: { max: 2, used: 1, level: 3 } };
 
@@ -15,6 +15,12 @@ test("a spell can use its level or higher, and Pact Magic when its level is high
   assert.deepEqual(castOptions(slots, 4), []);
   assert.deepEqual(castOptions(slots, 0), []); // a cantrip
   assert.deepEqual(castOptions({}, 1), []); // nothing set up: cast without asking
+});
+
+test("up to five slots show as dots, more as a number", () => {
+  assert.deepEqual(slotDots({ max: 4, left: 3 }), [true, true, true, false]);
+  assert.deepEqual(slotDots({ max: 5, left: 0 }), Array(5).fill(false));
+  assert.equal(slotDots({ max: 6, left: 6 }), null);
 });
 
 test("spending and getting back stays between none and the maximum", () => {

@@ -3465,6 +3465,29 @@ button:active {
 
 .dnd5e_slot button:disabled { opacity: 0.3; cursor: default; }
 
+/* The button is larger than its dot, so it's easy to hit. */
+.dnd5e_slot_dots { display: flex; }
+.dnd5e_slot .dnd5e_slot_dot { width: 16px; height: 20px; border: none; border-radius: 0; background: none; box-shadow: none; }
+
+.dnd5e_slot_dot::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--dnd-crimson);
+    border-radius: 50%;
+}
+
+.dnd5e_slot_dot.left::before { background: var(--dnd-crimson); }
+.dnd5e_slot_dot:hover::before { box-shadow: 0 0 0 2px var(--dnd-border-light); }
+.dnd5e_slot.pact .dnd5e_slot_dot::before { border-color: #5b3a8c; }
+.dnd5e_slot.pact .dnd5e_slot_dot.left::before { background: #5b3a8c; }
+
+@media (pointer: coarse) {
+    .dnd5e_slot .dnd5e_slot_dot { width: 28px; height: 32px; }
+    .dnd5e_slot_dot::before { width: 14px; height: 14px; }
+}
+
 .dnd5e_cast_with {
     display: flex;
     flex-wrap: wrap;

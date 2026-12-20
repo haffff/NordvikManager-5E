@@ -5,6 +5,7 @@
 export const SPELL_SLOTS_PROPERTY = "dnd5e_spell_slots";
 export const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const MAX_SLOTS = 20;
+const MAX_DOTS = 5;
 
 const whole = (value, max) => Math.max(0, Math.min(max, Number.parseInt(value, 10) || 0));
 
@@ -25,6 +26,9 @@ export const ownedSlots = (slots) =>
   [...SLOT_LEVELS.map((level) => ({ key: String(level), level })), { key: "pact", level: whole(slots.pact?.level, 9) || 1 }]
     .map((slot) => ({ ...slot, max: slots[slot.key]?.max ?? 0, left: slotLeft(slots, slot.key) }))
     .filter((slot) => slot.max > 0);
+
+/** One entry per slot, true while it's left, to show as dots; null when there are too many for that. */
+export const slotDots = (slot) => (slot.max <= MAX_DOTS ? Array.from({ length: slot.max }, (_, i) => i < slot.left) : null);
 
 /** The slots a spell of `level` can be cast with (some may have none left). A cantrip needs none. */
 export const castOptions = (slots, level) => (level > 0 ? ownedSlots(slots).filter((slot) => slot.level >= level) : []);
