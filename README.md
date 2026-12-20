@@ -29,7 +29,8 @@ Needs NordvikManager 0.0.5 or newer.
 - **Automatic numbers:** Armor Class from worn armor and weapon bonuses from abilities. Turn **Auto** off to type
   your own; numbers typed before this version stay as they are.
 - **Hit Dice:** rolling one heals and marks it used.
-- **5E Settings → Hide monster rolls from players** sends the GM's monster card rolls only to the GM.
+- **5E Settings → Hide monster rolls from players** sends the GM's monster card rolls only to the GM, and adds those
+  monsters to the turn order hidden.
 
 ## Monsters
 

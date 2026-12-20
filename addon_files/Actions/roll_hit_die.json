@@ -60,28 +60,6 @@
       }
     },
     {
-      "id": "d2b38676-7b85-5583-a8f1-e2878ce32578",
-      "Type": "GetPropertyValue",
-      "Data": {
-        "Label": "hp",
-        "ParentId": "%cardId%",
-        "PropertyName": "hp",
-        "Output": "hd_hp",
-        "DefaultValue": "0"
-      }
-    },
-    {
-      "id": "3c7dcea1-46dd-5544-a28a-cb95510aa726",
-      "Type": "GetPropertyValue",
-      "Data": {
-        "Label": "maxhp",
-        "ParentId": "%cardId%",
-        "PropertyName": "maxhp",
-        "Output": "hd_maxhp",
-        "DefaultValue": "0"
-      }
-    },
-    {
       "id": "eaede2c0-a529-5f4d-a74b-04bf28b5bb76",
       "Type": "RunScript",
       "Data": {
@@ -131,17 +109,8 @@
       "id": "a75fdfa8-f571-56bd-a5fa-3cfab29d43b3",
       "Type": "RunScript",
       "Data": {
-        "Label": "Hit points regained: at least 1, up to the maximum",
-        "Script": "var int = function (v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; };\nvar hp = int(vars.hd_hp), max = int(vars.hd_maxhp);\nvar next = hp + Math.max(1, vars.hd_roll.Result);\nif (max > 0) next = Math.max(hp, Math.min(max, next));\nreturn { hd_newHp: next, hd_newUsed: int(vars.hd_used) + 1, hd_message: \"Hit points \" + hp + \" \\u2192 \" + next + \". Hit Dice left: \" + (vars.hd_left - 1) };"
-      }
-    },
-    {
-      "id": "affce61d-faa4-5dff-a882-d2c1fd8cc275",
-      "Type": "SetProperties",
-      "Data": {
-        "Label": "Hit points and the used die",
-        "ParentId": "%cardId%",
-        "Properties": "hp=%hd_newHp%\nhitdice=%hd_newUsed%"
+        "Label": "Spend the die and heal: at least 1, up to the maximum",
+        "Script": "// Read again just before saving: another roll may have finished since this one started.\nvar read = function (name) { var n = parseInt(game.getProperty(vars.cardId, name, \"0\"), 10); return isNaN(n) ? 0 : n; };\nvar used = read(\"hitdice\"), left = read(\"hitdicemax\") - used;\nif (left <= 0) return { hd_title: \"No Hit Dice left\", hd_message: \"This roll doesn't count.\" };\ngame.setProperty(vars.cardId, \"hitdice\", used + 1);\nvar hp = read(\"hp\"), max = read(\"maxhp\");\nvar next = hp + Math.max(1, vars.hd_roll.Result);\nif (max > 0) next = Math.max(hp, Math.min(max, next));\ngame.setProperty(vars.cardId, \"hp\", next);\nreturn { hd_title: \"Hit Die\", hd_message: \"Hit points \" + hp + \" \\u2192 \" + next + \". Hit Dice left: \" + (left - 1) };"
       }
     },
     {
@@ -151,7 +120,7 @@
         "Label": "The roll",
         "Template": "Roll",
         "RollVariable": "hd_roll",
-        "Title": "%q:{cardId}.name%: Hit Die",
+        "Title": "%q:{cardId}.name%: %hd_title%",
         "Message": "%hd_message%"
       }
     }

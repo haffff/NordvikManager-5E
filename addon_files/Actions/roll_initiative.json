@@ -30,7 +30,8 @@
       "Type": "RunScript",
       "Data": {
         "Label": "Dice and who sees it",
-        "Script": "var hidden = String(vars.monster) === \"true\" && String(vars.playerIsGm) === \"true\" && String(vars.hideMonsterRolls) === \"true\";\nvar to = hidden ? String(vars.playerId) : \"\";\nvar mode = String(vars.mode || \"\").toLowerCase();\nvar die = mode === \"advantage\" ? \"2d20kh1\" : mode === \"disadvantage\" ? \"2d20kl1\" : \"1d20\";\nvar bonus = String(vars.bonus == null ? \"\" : vars.bonus).replace(/\\s+/g, \"\").replace(/^\\++/, \"\");\nif (!/^-?[0-9dkhl+*()-]*[0-9)]$/i.test(bonus)) bonus = \"\";\nvar note = mode === \"advantage\" ? \"With advantage\" : mode === \"disadvantage\" ? \"With disadvantage\" : \"\";\nreturn { init_dice: bonus === \"\" ? die : die + (/^-\\d+$/.test(bonus) ? bonus : /^\\d+$/.test(bonus) ? \"+\" + bonus : \"+(\" + bonus + \")\"), init_note: note, init_to: to };"
+        "Include": "dnd5e_rolls.js",
+        "Script": "var roll = d20(vars.bonus, vars.mode);\nreturn { init_dice: roll.dice, init_note: roll.note, init_to: whisperTo(vars) };"
       }
     },
     {

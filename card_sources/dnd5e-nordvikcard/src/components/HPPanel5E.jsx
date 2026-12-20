@@ -7,6 +7,14 @@ export const HPPanel5E = ({ Api }) => {
   const [level] = useProperty([Api, "character_level", 1]);
   const [hitDie, setHitDie] = useProperty([Api, "hit_die_size", "8"]);
 
+  // A double click is one roll.
+  const lastRoll = React.useRef(0);
+  const rollHitDie = () => {
+    if (Date.now() - lastRoll.current < 1500) return;
+    lastRoll.current = Date.now();
+    Api.FireAction("dnd5e/roll_hit_die", {});
+  };
+
   // Total hit dice always equals character level.
   React.useEffect(() => {
     if (level) {
@@ -40,7 +48,7 @@ export const HPPanel5E = ({ Api }) => {
           Api={Api}
           propertyName="hitdice"
           rollLabel="Roll"
-          rollOnClick={() => Api.FireAction("dnd5e/roll_hit_die", {})}
+          rollOnClick={rollHitDie}
           label="Used"
         />
         <SingleValue5E customclass="dnd5e_health_value" Api={Api} propertyName="hitdicemax" label="Total" />

@@ -2,7 +2,7 @@ import React from "react";
 import { useProperty } from "../../../hooks/useProperty";
 
 // A single numeric card property with a label, optionally with a roll link
-// (rollOnClick gets the value).
+// (rollOnClick gets the value, also one just typed that isn't saved yet).
 export const SingleValue5E = ({ propertyName, label, Api, customclass, readonly, rollLabel, rollOnClick }) => {
   const [value, setValue] = useProperty([Api, propertyName, 0]);
   const [inputValue, setInputValue] = React.useState(0);
@@ -30,7 +30,7 @@ export const SingleValue5E = ({ propertyName, label, Api, customclass, readonly,
         }}
       />
       {rollLabel && rollOnClick && (
-        <div onClick={() => rollOnClick(value ?? 0)} className="dnd5e_listItem_name" style={{ textAlign: "center" }}>
+        <div onClick={() => rollOnClick(Number.isNaN(parseInt(inputValue)) ? value ?? 0 : parseInt(inputValue))} className="dnd5e_listItem_name" style={{ textAlign: "center" }}>
           {rollLabel}
         </div>
       )}

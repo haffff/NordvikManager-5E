@@ -71,6 +71,8 @@ const InitiativeBox = ({ Api }) => {
   const bonus = initiativeBonus(stored, dexterity);
   const [draft, setDraft] = React.useState("");
   React.useEffect(() => { setDraft(String(bonus)); }, [bonus]);
+  // Also one just typed that isn't saved yet.
+  const typedBonus = Number.isNaN(parseInt(draft, 10)) ? bonus : parseInt(draft, 10);
 
   return (
     <div className="dnd5e_attribute">
@@ -91,7 +93,7 @@ const InitiativeBox = ({ Api }) => {
         className="dnd5e_listItem_name"
         style={{ textAlign: "center" }}
         title="Roll it and put this card's tokens in the turn order"
-        onClick={() => Api.FireAction("dnd5e/roll_initiative", { bonus })}
+        onClick={() => Api.FireAction("dnd5e/roll_initiative", { bonus: typedBonus })}
       >
         Roll
       </div>

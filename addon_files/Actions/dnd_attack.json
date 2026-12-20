@@ -21,7 +21,8 @@
       "Type": "RunScript",
       "Data": {
         "Label": "Dice and who sees it",
-        "Script": "var hidden = String(vars.monster) === \"true\" && String(vars.playerIsGm) === \"true\" && String(vars.hideMonsterRolls) === \"true\";\nvar to = hidden ? String(vars.playerId) : \"\";\nvar mode = String(vars.mode || \"\").toLowerCase();\nvar die = mode === \"advantage\" ? \"2d20kh1\" : mode === \"disadvantage\" ? \"2d20kl1\" : \"1d20\";\nvar bonus = String(vars.attackBonus == null ? \"\" : vars.attackBonus).replace(/\\s+/g, \"\").replace(/^\\++/, \"\");\nif (!/^-?[0-9dkhl+*()-]*[0-9)]$/i.test(bonus)) bonus = \"\";\nvar note = mode === \"advantage\" ? \"With advantage\" : mode === \"disadvantage\" ? \"With disadvantage\" : \"\";\nreturn { atk_dice: bonus === \"\" ? die : die + (/^-\\d+$/.test(bonus) ? bonus : /^\\d+$/.test(bonus) ? \"+\" + bonus : \"+(\" + bonus + \")\"), atk_note: note, atk_to: to };"
+        "Include": "dnd5e_rolls.js",
+        "Script": "var roll = d20(vars.attackBonus, vars.mode);\nreturn { atk_dice: roll.dice, atk_note: roll.note, atk_to: whisperTo(vars) };"
       }
     },
     {
@@ -39,7 +40,8 @@
       "Type": "RunScript",
       "Data": {
         "Label": "Natural 20: a critical hit, double damage dice",
-        "Script": "var damage = String(vars.damage == null ? \"\" : vars.damage).replace(/\\s+/g, \"\").replace(/\\u2212/g, \"-\");\nvar rollable = /^[0-9]*d?[0-9][0-9dkhl+*()-]*$/i.test(damage);\nvar kept = (vars.atk_roll.Dices || []).filter(function (d) { return d.DiceValue === 20 && d.Kept !== false; })[0];\nvar crit = !!kept && kept.Result === 20;\nif (crit) damage = damage.replace(/([0-9]*)d([0-9]+)/gi, function (all, count, sides) { return 2 * Number(count || 1) + \"d\" + sides; });\nvar message = [vars.atk_note, crit ? \"Critical hit! Damage dice are doubled.\" : kept && kept.Result === 1 ? \"Natural 1: a miss\" : \"\"].filter(Boolean).join(\". \");\nreturn {\n  atk_title: String(vars.name || \"Attack\") + \" \\u2014 \" + (crit ? \"Critical Hit!\" : \"Attack\"),\n  atk_message: message,\n  atk_damage: damage,\n  atk_damageType: String(vars.damageType || \"\"),\n  atk_button: rollable ? \"dnd5e/roll_damage\" : \"\",\n  atk_label: crit ? \"Roll Critical Damage\" : \"Roll Damage\",\n  atk_monster: String(vars.monster || \"\")\n};"
+        "Include": "dnd5e_rolls.js",
+        "Script": "var damage = damageOf(vars.damage);\nvar kept = (vars.atk_roll.Dices || []).filter(function (d) { return d.DiceValue === 20 && d.Kept !== false; })[0];\nvar crit = !!kept && kept.Result === 20;\nvar message = [\n  vars.atk_note,\n  crit ? \"Critical hit!\" + (damage.rollable ? \" Damage dice are doubled.\" : \"\") : kept && kept.Result === 1 ? \"Natural 1: a miss\" : \"\",\n  damage.note\n].filter(Boolean).join(\". \").replace(/!\\. /g, \"! \");\nreturn {\n  atk_title: String(vars.name || \"Attack\") + \" \\u2014 \" + (crit ? \"Critical Hit!\" : \"Attack\"),\n  atk_message: message,\n  atk_damage: crit && damage.rollable ? doubleDice(damage.dice) : damage.dice,\n  atk_damageType: String(vars.damageType || \"\"),\n  atk_button: damage.rollable ? \"dnd5e/roll_damage\" : \"\",\n  atk_label: crit ? \"Roll Critical Damage\" : \"Roll Damage\",\n  atk_monster: String(vars.monster || \"\")\n};"
       }
     },
     {

@@ -21,7 +21,8 @@
       "Type": "RunScript",
       "Data": {
         "Label": "Damage dice, title and who sees it",
-        "Script": "var hidden = String(vars.monster) === \"true\" && String(vars.playerIsGm) === \"true\" && String(vars.hideMonsterRolls) === \"true\";\nvar to = hidden ? String(vars.playerId) : \"\";\nvar damage = String(vars.damage == null ? \"\" : vars.damage).replace(/\\s+/g, \"\").replace(/\\u2212/g, \"-\");\nvar rollable = /^[0-9]*d?[0-9][0-9dkhl+*()-]*$/i.test(damage);\nvar type = String(vars.damageType || \"\");\nreturn { dmg_dice: rollable ? damage : \"0\", dmg_title: String(vars.name || \"Attack\") + \" \\u2014 Damage\" + (type ? \" (\" + type + \")\" : \"\"), dmg_to: to };"
+        "Include": "dnd5e_rolls.js",
+        "Script": "var damage = damageOf(vars.damage);\nvar type = String(vars.damageType || \"\");\nreturn {\n  dmg_dice: damage.rollable ? damage.dice : \"0\",\n  dmg_title: String(vars.name || \"Attack\") + \" \\u2014 Damage\" + (type ? \" (\" + type + \")\" : \"\"),\n  dmg_note: damage.note,\n  dmg_to: whisperTo(vars)\n};"
       }
     },
     {
@@ -42,7 +43,8 @@
         "Template": "Roll",
         "RollVariable": "dmg_roll",
         "Title": "%dmg_title%",
-        "Player": "%dmg_to%"
+        "Player": "%dmg_to%",
+        "Message": "%dmg_note%"
       }
     }
   ],

@@ -128,7 +128,8 @@ export const Weapons5E = ({ Api }) => {
   const [proficiency] = useProperty([Api, "proficiency_bonus", 0]);
   const [spellAbility] = useProperty([Api, "spell_ability", ""]);
   const [spell] = useProperty([Api, `${spellAbility || "intelligence"}_mod`, 0]);
-  const mods = { strength, dexterity, proficiency, spell };
+  // Without a spellcasting ability there's nothing to add yet (the weapon says so).
+  const mods = { strength, dexterity, proficiency, spell: spellAbility ? spell : 0 };
 
   return (
     <div className="dnd5e_inventory_container">
@@ -168,6 +169,7 @@ export const Weapons5E = ({ Api }) => {
             Api={Api}
             item={weapon}
             mods={mods}
+            needsSpellAbility={!!weapon.auto && weapon.ability === "spell" && !spellAbility}
             index={index}
             edit={edit}
             removeItem={removeWeapon}
@@ -192,7 +194,10 @@ export const Weapons5E = ({ Api }) => {
 };
 
 // Automatic attack and damage: what it attacks with, its dice, proficiency and magic bonus.
-const WeaponRulesEditor = ({ item, onChange }) => {
+// onChange takes the changed fields, or a function from the weapon to them.
+const SPELL_ABILITY_HINT = "Choose your spellcasting ability on the Spells tab.";
+
+const WeaponRulesEditor = ({ item, needsSpellAbility, onChange }) => {
   const [dice, setDice] = React.useState(item.damageDice ?? "");
   const [magic, setMagic] = React.useState(item.magicBonus ?? 0);
   React.useEffect(() => setDice(item.damageDice ?? ""), [item.damageDice]);
@@ -201,7 +206,7 @@ const WeaponRulesEditor = ({ item, onChange }) => {
   return (
     <div className="dnd5e_weapon_rules">
       <label title="Work out attack and damage from your ability scores and proficiency bonus">
-        <input type="checkbox" checked={!!item.auto} onChange={(e) => onChange(setWeaponAuto(item, e.target.checked))} /> Auto
+        <input type="checkbox" checked={!!item.auto} onChange={(e) => { const auto = e.target.checked; onChange((weapon) => setWeaponAuto(weapon, auto)); }} /> Auto
       </label>
       {item.auto && (
         <>
@@ -219,13 +224,14 @@ const WeaponRulesEditor = ({ item, onChange }) => {
           <label>
             <input type="checkbox" checked={item.proficient !== false} onChange={(e) => onChange({ proficient: e.target.checked })} /> Proficient
           </label>
+          {needsSpellAbility && <em>{SPELL_ABILITY_HINT}</em>}
         </>
       )}
     </div>
   );
 };
 
-const WeaponItem = ({ Api, item, mods, index, removeItem, edit, onDragStart, updateItem, onDrop }) => {
+const WeaponItem = ({ Api, item, mods, needsSpellAbility, index, removeItem, edit, onDragStart, updateItem, onDrop }) => {
   const [name, setName] = React.useState(item.name ?? "");
   const [attackBonus, setAttackBonus] = React.useState(item.attackBonus ?? "+0");
   const [damage, setDamage] = React.useState(item.damage ?? "");
@@ -235,8 +241,13 @@ const WeaponItem = ({ Api, item, mods, index, removeItem, edit, onDragStart, upd
   const [expanded, setExpanded] = React.useState(false);
   const [dragOver, setDragOver] = React.useState(false);
 
+  // With changes that were saved but haven't come back yet: leaving one field and clicking the next saves twice.
+  const latest = React.useRef(item);
+  React.useEffect(() => { latest.current = item; }, [item]);
+
   const save = (overrides = {}) => {
-    updateItem(index, { ...item, name, attackBonus, damage, damageType, action, actionArgs, ...overrides });
+    latest.current = { ...latest.current, name, attackBonus, damage, damageType, action, actionArgs, ...overrides };
+    updateItem(index, latest.current);
   };
 
   // Calculated for an automatic weapon, else what was typed.
@@ -317,7 +328,7 @@ const WeaponItem = ({ Api, item, mods, index, removeItem, edit, onDragStart, upd
             onBlur={() => !item.auto && save()}
             placeholder="+0"
             readOnly={!!item.auto}
-            title={item.auto ? "Calculated. Turn Auto off in Edit to type your own." : undefined}
+            title={needsSpellAbility ? SPELL_ABILITY_HINT : item.auto ? "Calculated. Turn Auto off in Edit to type your own." : undefined}
           />
         </div>
         <div className="dnd5e_weapon_col_damage">
@@ -361,7 +372,11 @@ const WeaponItem = ({ Api, item, mods, index, removeItem, edit, onDragStart, upd
       </div>
       {edit && (
         <div className="dnd5e_inventory_edit_extras">
-          <WeaponRulesEditor item={item} onChange={(changes) => save(rulesOf(changes))} />
+          <WeaponRulesEditor
+            item={item}
+            needsSpellAbility={needsSpellAbility}
+            onChange={(changes) => save(rulesOf(typeof changes === "function" ? changes({ ...latest.current, damage }) : changes))}
+          />
           <input
             className="dnd5e_inventory_action_input"
             placeholder="Action name (default: dnd_attack)"

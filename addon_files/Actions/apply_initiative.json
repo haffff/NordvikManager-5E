@@ -35,11 +35,22 @@
       }
     },
     {
+      "id": "1ee228b5-eaed-426e-92b1-549538cffb12",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "The card's entry from an earlier roll without a token",
+        "ParentId": "%init_card%",
+        "PropertyName": "dnd5e_turn_entry",
+        "Output": "init_stored",
+        "DefaultValue": ""
+      }
+    },
+    {
       "id": "35bd0a94-7de3-5907-aac1-3387099d90b4",
       "Type": "RunScript",
       "Data": {
-        "Label": "Every token of the card, or a name when the map has none",
-        "Script": "var entries = (vars.init_order && vars.init_order.Entries) || [];\nvar same = function (a, b) { return String(a || \"\").toLowerCase() === String(b || \"\").toLowerCase(); };\nvar tokens = (vars.init_tokens || []).filter(function (t) { return same(t.cardId, vars.init_card); });\nvar add = [], change = [];\ntokens.forEach(function (t) {\n  var entry = entries.filter(function (e) { return same(e.ElementId, t.id); })[0];\n  if (entry) change.push({ entryId: entry.Id }); else add.push({ elementId: t.id, name: \"\" });\n});\nif (!tokens.length) {\n  var named = entries.filter(function (e) { return !e.ElementId && same(e.Name, vars.init_name); })[0];\n  if (named) change.push({ entryId: named.Id }); else add.push({ elementId: \"\", name: String(vars.init_name || \"Character\") });\n}\nreturn { init_add: add, init_change: change };"
+        "Label": "What to add, change and remove",
+        "Script": "var order = vars.init_order || {}, entries = order.Entries || [];\nvar same = function (a, b) { return String(a || \"\").toLowerCase() === String(b || \"\").toLowerCase(); };\nvar tokens = (vars.init_tokens || []).filter(function (t) { return same(t.cardId, vars.init_card); });\n// The card's entry without a token, from an earlier roll. Found by id: two goblins share a name.\nvar own = entries.filter(function (e) { return !e.ElementId && vars.init_stored && same(e.Id, vars.init_stored); })[0];\nvar add = [], change = [], remove = [];\ntokens.forEach(function (t) {\n  var entry = entries.filter(function (e) { return same(e.ElementId, t.id); })[0];\n  if (entry) change.push({ entryId: entry.Id }); else add.push({ elementId: t.id, name: \"\" });\n});\nif (tokens.length) { if (own) remove.push({ entryId: own.Id }); }\nelse if (own) change.push({ entryId: own.Id });\nelse add.push({ elementId: \"\", name: String(vars.init_name || \"Character\") });\n// Still on the first turn of round 1: the highest initiative starts, whoever was added first.\nvar atStart = !entries.length || (order.Round === 1 && (!order.CurrentEntryId || same(order.CurrentEntryId, entries[0].Id)));\nreturn { init_add: add, init_change: change, init_remove: remove, init_atStart: String(atStart), init_hidden: String(!!vars.init_to) };"
       }
     },
     {
@@ -54,11 +65,33 @@
             "id": "a384eb5b-036c-535c-a879-02f8ccd60ebd",
             "Type": "TurnOrder",
             "Data": {
-              "Label": "Add",
+              "Label": "Add (hidden from players for a hidden roll)",
               "Operation": "Add",
               "ElementId": "%init_new.elementId%",
               "Name": "%init_new.name%",
-              "Initiative": "%init_value%"
+              "Initiative": "%init_value%",
+              "Hidden": "%init_hidden%",
+              "Output": "init_entry"
+            }
+          },
+          {
+            "id": "a5c591e8-9ba0-4ab7-abc9-4b6db42f22d5",
+            "Type": "If",
+            "Data": {
+              "Label": "Without a token: remember the entry",
+              "Condition": "'%init_new.elementId%' = ''",
+              "Then": [
+                {
+                  "id": "cdc1d9ff-101d-460a-9e6d-9fc901351c7e",
+                  "Type": "SetProperty",
+                  "Data": {
+                    "Label": "On the card",
+                    "ParentId": "%init_card%",
+                    "PropertyName": "dnd5e_turn_entry",
+                    "PropertyValue": "%init_entry%"
+                  }
+                }
+              ]
             }
           }
         ]
@@ -86,11 +119,76 @@
       }
     },
     {
+      "id": "5c9839c4-5c25-4120-a841-97b2dfcbbcc7",
+      "Type": "ForEach",
+      "Data": {
+        "Label": "Its tokens replace the entry without one",
+        "Collection": "init_remove",
+        "ItemName": "init_gone",
+        "Do": [
+          {
+            "id": "2e4beb0d-18d5-48f6-9143-b493b5d3067f",
+            "Type": "TurnOrder",
+            "Data": {
+              "Label": "Remove",
+              "Operation": "Remove",
+              "EntryId": "%init_gone.entryId%"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "5197f611-1726-57ba-ad3d-ee9ea26614bf",
       "Type": "TurnOrder",
       "Data": {
         "Label": "Highest first",
         "Operation": "Sort"
+      }
+    },
+    {
+      "id": "90e4992d-50d9-4fac-a989-0ce3e0022213",
+      "Type": "If",
+      "Data": {
+        "Label": "The fight hasn't moved on yet",
+        "Condition": "'%init_atStart%' = 'true'",
+        "Then": [
+          {
+            "id": "128c553d-629d-4078-8ae1-abf2035452ed",
+            "Type": "TurnOrder",
+            "Data": {
+              "Label": "The sorted order",
+              "Operation": "Get",
+              "Result": "init_sorted"
+            }
+          },
+          {
+            "id": "ee631f2f-b590-4f59-a6e8-5459702f6e14",
+            "Type": "RunScript",
+            "Data": {
+              "Label": "Is it the first one's turn?",
+              "Script": "var entries = vars.init_sorted.Entries || [];\nreturn { init_restart: String(entries.length > 0 && entries[0].Id !== vars.init_sorted.CurrentEntryId) };"
+            }
+          },
+          {
+            "id": "cba74255-e681-4ca9-9a1c-62711a983d5a",
+            "Type": "If",
+            "Data": {
+              "Label": "If not, start with the highest",
+              "Condition": "'%init_restart%' = 'true'",
+              "Then": [
+                {
+                  "id": "bd893f9d-7874-40cf-a8d9-a4f34395fdde",
+                  "Type": "TurnOrder",
+                  "Data": {
+                    "Label": "Round 1 from the top",
+                    "Operation": "Reset"
+                  }
+                }
+              ]
+            }
+          }
+        ]
       }
     }
   ],

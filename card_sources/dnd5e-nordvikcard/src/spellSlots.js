@@ -37,9 +37,13 @@ const change = (slots, key, fields) => ({ ...slots, [key]: { max: 0, used: 0, ..
 
 export const setSlotMax = (slots, key, value) => {
   const max = whole(value, MAX_SLOTS);
+  if (max === (slots[key]?.max ?? 0)) return slots;
   return change(slots, key, { max, used: Math.min(slots[key]?.used ?? 0, max) });
 };
-export const setPactLevel = (slots, value) => change(slots, "pact", { level: whole(value, 9) || 1 });
+export const setPactLevel = (slots, value) => {
+  const level = whole(value, 9) || 1;
+  return level === (slots.pact?.level ?? 1) ? slots : change(slots, "pact", { level });
+};
 
 export const spendSlot = (slots, key) => (slotLeft(slots, key) > 0 ? change(slots, key, { used: (slots[key].used ?? 0) + 1 }) : slots);
 export const regainSlot = (slots, key) => ((slots[key]?.used ?? 0) > 0 ? change(slots, key, { used: slots[key].used - 1 }) : slots);
@@ -49,5 +53,29 @@ export const restSlots = (slots, kind) =>
   Object.keys(slots)
     .filter((key) => (kind === "long" || key === "pact") && (slots[key]?.used ?? 0) > 0)
     .reduce((next, key) => change(next, key, { used: 0 }), slots);
+
+/**
+ * Changes made faster than the server sends them back: each starts from the one before it.
+ * `received(stored)` takes the property's value as it comes in, `apply(fn)` writes fn(slots).
+ */
+export const slotWriter = (write) => {
+  let latest = {};
+  let sent = []; // written, not back yet
+  return {
+    received: (stored) => {
+      const i = sent.indexOf(stored);
+      sent = i < 0 ? [] : sent.slice(i + 1);
+      if (!sent.length) latest = parseSlots(stored);
+    },
+    apply: (fn) => {
+      const next = fn(latest);
+      if (next === latest) return;
+      latest = next;
+      const stored = JSON.stringify(next);
+      sent.push(stored);
+      write(stored);
+    },
+  };
+};
 
 export const slotName = (slot) => (slot.key === "pact" ? `Pact Magic (level ${slot.level})` : `Level ${slot.level}`);

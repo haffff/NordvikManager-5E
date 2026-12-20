@@ -13,9 +13,12 @@ const actions = Object.fromEntries(
 );
 
 const allSteps = (steps) => steps.flatMap((s) => [s, ...["Then", "Else", "Do"].flatMap((block) => allSteps(s.Data?.[block] ?? []))]);
-const scripts = (name) => allSteps(actions[name].content).filter((s) => s.Type === "RunScript").map((s) => s.Data.Script);
+const scripts = (name) => allSteps(actions[name].content).filter((s) => s.Type === "RunScript").map((s) => (s.Data.Include ? library(s.Data.Include) : "") + s.Data.Script);
+// Run Script's Include: a file of the addon, by its key in the game.
+const library = (key) => `${fs.readFileSync(path.join(root, "addon_files/Resources", key.replace(/^dnd5e_/, "")), "utf8")}\n`;
 // Arrays and objects made in the script are this realm's, so deepEqual works on them.
-const run = (name, vars, index = 0) => new Function("vars", scripts(name)[index])(Object.freeze({ playerIsGm: "false", playerId: "p1", ...vars }));
+const run = (name, vars, index = 0, game = undefined) =>
+  new Function("vars", "game", scripts(name)[index])(Object.freeze({ playerIsGm: "false", playerId: "p1", ...vars }), game);
 
 const EXECUTE = 2;
 const baseName = (action) => action.replace(/^dnd5e[/.]/, "");
@@ -87,7 +90,10 @@ test("a d20 roll: bonus, advantage and title", () => {
   assert.equal(roll({ d20_bonus: "2+1d4" }).d20_dice, "1d20+(2+1d4)");
   assert.equal(roll({ d20_bonus: "" }).d20_dice, "1d20");
   assert.equal(roll({}).d20_dice, "1d20");
-  assert.equal(roll({ d20_bonus: "none" }).d20_dice, "1d20");
+  assert.equal(roll({ d20_bonus: "\u22121" }).d20_dice, "1d20-1"); // pasted from a stat block
+  assert.equal(roll({ d20_bonus: "\u2014" }).d20_note, "");
+  const unread = roll({ d20_bonus: "+5 (magic)", mode: "advantage" });
+  assert.deepEqual([unread.d20_dice, unread.d20_note], ["2d20kh1", "With advantage. Rolled without the bonus \"+5 (magic)\": it isn't a number or dice"]);
 
   const advantage = roll({ d20_bonus: "2", mode: "advantage" });
   assert.deepEqual([advantage.d20_dice, advantage.d20_note], ["2d20kh1+2", "With advantage"]);
@@ -120,6 +126,8 @@ test("an attack offers its damage; a natural 20 doubles the dice, not the bonus"
   const crit = attack({ atk_roll: d20(20), damage: "2d6 + 1d8 + 3" });
   assert.deepEqual([crit.atk_title, crit.atk_damage, crit.atk_label], ["Longsword — Critical Hit!", "4d6+2d8+3", "Roll Critical Damage"]);
   assert.equal(attack({ atk_roll: d20(20), damage: "d8" }).atk_damage, "2d8");
+  assert.equal(attack({ atk_roll: d20(20), damage: "4d6kh3+2" }).atk_damage, "8d6kh6+2");
+  assert.equal(attack({ atk_roll: d20(20), damage: "(3d6dl+d4)*2" }).atk_damage, "(6d6dl2+2d4)*2");
 });
 
 test("with advantage the kept die decides", () => {
@@ -131,11 +139,15 @@ test("with advantage the kept die decides", () => {
 
 test("no damage button without damage", () => {
   for (const damage of [undefined, "", "—", "special"]) assert.equal(attack({ atk_roll: d20(20), damage }).atk_button, "", String(damage));
-  assert.equal(attack({ atk_roll: d20(9), damage: "1" }).atk_button, "dnd5e/roll_damage");
+  for (const damage of ["1", "(1d8+3)*2", "3d6!", "1d8 + 3", "2d6/2", "-1+d4", "4d6kh3"]) assert.equal(attack({ atk_roll: d20(9), damage }).atk_button, "dnd5e/roll_damage", damage);
+  for (const damage of ["1d8+", "1d8 3", "(1d8", "2(3)", "1d8+3 fire"]) {
+    const refused = attack({ atk_roll: d20(9), damage });
+    assert.deepEqual([refused.atk_button, refused.atk_message], ["", `Damage: ${damage} (can't be rolled)`]);
+  }
 });
 
 test("damage: spaces are fine and the title says what it is", () => {
-  assert.deepEqual(run("roll_damage", { name: "Bite", damage: "2d10 + 6", damageType: "Piercing" }), { dmg_dice: "2d10+6", dmg_title: "Bite — Damage (Piercing)", dmg_to: "" });
+  assert.deepEqual(run("roll_damage", { name: "Bite", damage: "2d10 + 6", damageType: "Piercing" }), { dmg_dice: "2d10+6", dmg_title: "Bite — Damage (Piercing)", dmg_note: "", dmg_to: "" });
   assert.equal(run("roll_damage", { name: "Bite", damage: "1d4" }).dmg_title, "Bite — Damage");
 });
 
@@ -153,28 +165,54 @@ test("a Hit Die heals at least 1 and never past the maximum", () => {
   assert.deepEqual(before, { hd_left: 3, hd_dice: "1d10-1" });
   assert.equal(run("roll_hit_die", { hd_total: "3", hd_used: "3" }).hd_left, 0);
 
-  const heal = (hp, max, result) => run("roll_hit_die", { hd_hp: hp, hd_maxhp: max, hd_used: "2", hd_left: 3, hd_roll: { Result: result } }, 1);
-  assert.deepEqual(heal("10", "30", 7), { hd_newHp: 17, hd_newUsed: 3, hd_message: "Hit points 10 → 17. Hit Dice left: 2" });
-  assert.equal(heal("28", "30", 7).hd_newHp, 30);
-  assert.equal(heal("10", "30", -1).hd_newHp, 11);
-  assert.equal(heal("35", "30", 4).hd_newHp, 35); // already above: not lowered
-  assert.equal(heal("3", "0", 4).hd_newHp, 7); // no maximum on the sheet
+  const heal = (card, result) => {
+    const game = { getProperty: (id, name, fallback) => card[name] ?? fallback, setProperty: (id, name, value) => { card[name] = value; } };
+    const { hd_message } = run("roll_hit_die", { cardId: "c", hd_roll: { Result: result } }, 1, game);
+    return { ...card, hd_message };
+  };
+  const card = { hitdicemax: "5", hitdice: "2", hp: "10", maxhp: "30" };
+  assert.deepEqual(heal({ ...card }, 7), { ...card, hp: 17, hitdice: 3, hd_message: "Hit points 10 → 17. Hit Dice left: 2" });
+  assert.equal(heal({ ...card, hp: "28" }, 7).hp, 30);
+  assert.equal(heal({ ...card }, -1).hp, 11);
+  assert.equal(heal({ ...card, hp: "35" }, 4).hp, 35); // already above: not lowered
+  assert.equal(heal({ ...card, hp: "3", maxhp: "0" }, 4).hp, 7); // no maximum on the sheet
+  // The last die went to another roll in the meantime.
+  assert.deepEqual(heal({ ...card, hitdice: "5" }, 7), { ...card, hitdice: "5", hd_message: "This roll doesn't count." });
 });
 
 // ── Initiative ────────────────────────────────────────────────────────────────
 
+const initiative = (vars) => run("apply_initiative", { init_card: "CARD-1", init_name: "Goblin", init_tokens: [], init_stored: "", init_order: { Round: 1, Entries: [] }, ...vars });
+
 test("initiative goes to every token of the card, updating the ones already in the order", () => {
-  const result = run("apply_initiative", {
-    init_card: "CARD-1",
-    init_name: "Goblin",
+  const result = initiative({
     init_tokens: [{ id: "t1", cardId: "card-1" }, { id: "t2", cardId: "card-1" }, { id: "t3", cardId: "card-2" }],
-    init_order: { Entries: [{ Id: "e1", ElementId: "T2" }] },
+    init_order: { Round: 1, CurrentEntryId: "e1", Entries: [{ Id: "e1", ElementId: "T2" }] },
   });
-  assert.deepEqual(result, { init_add: [{ elementId: "t1", name: "" }], init_change: [{ entryId: "e1" }] });
+  assert.deepEqual([result.init_add, result.init_change, result.init_remove], [[{ elementId: "t1", name: "" }], [{ entryId: "e1" }], []]);
 });
 
-test("without a token on the map the character is added by name, once", () => {
-  const vars = { init_card: "c", init_name: "Lia", init_tokens: [] };
-  assert.deepEqual(run("apply_initiative", { ...vars, init_order: { Entries: [] } }), { init_add: [{ elementId: "", name: "Lia" }], init_change: [] });
-  assert.deepEqual(run("apply_initiative", { ...vars, init_order: { Entries: [{ Id: "e", Name: "lia", ElementId: null }] } }), { init_add: [], init_change: [{ entryId: "e" }] });
+test("without a token a card has its own entry, also next to one with the same name", () => {
+  const order = { Round: 1, CurrentEntryId: "e1", Entries: [{ Id: "e1", Name: "Goblin", ElementId: null }] };
+  assert.deepEqual(initiative({ init_order: order }).init_add, [{ elementId: "", name: "Goblin" }]);
+  const again = initiative({ init_order: order, init_stored: "e1" });
+  assert.deepEqual([again.init_add, again.init_change], [[], [{ entryId: "e1" }]]);
+  // Its token replaces that entry.
+  const placed = initiative({ init_order: order, init_stored: "e1", init_tokens: [{ id: "t1", cardId: "card-1" }] });
+  assert.deepEqual([placed.init_add, placed.init_remove], [[{ elementId: "t1", name: "" }], [{ entryId: "e1" }]]);
+});
+
+test("the highest starts, unless the fight has moved on", () => {
+  const atStart = (order) => initiative({ init_order: order }).init_atStart;
+  const Entries = [{ Id: "a" }, { Id: "b" }];
+  assert.equal(atStart({ Round: 1, Entries: [] }), "true");
+  assert.equal(atStart({ Round: 1, CurrentEntryId: "a", Entries }), "true");
+  assert.equal(atStart({ Round: 1, CurrentEntryId: "b", Entries }), "false");
+  assert.equal(atStart({ Round: 2, CurrentEntryId: "a", Entries }), "false");
+});
+
+test("a hidden roll's entry is hidden too", () => {
+  assert.equal(initiative({ init_to: "gm" }).init_hidden, "true");
+  assert.equal(initiative({ init_to: "" }).init_hidden, "false");
+  assert.equal(initiative({}).init_hidden, "false");
 });

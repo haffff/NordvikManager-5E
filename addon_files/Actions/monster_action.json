@@ -21,7 +21,8 @@
       "Type": "RunScript",
       "Data": {
         "Label": "Title (with the saving throw) and the damage button",
-        "Script": "var hidden = String(vars.monster) === \"true\" && String(vars.playerIsGm) === \"true\" && String(vars.hideMonsterRolls) === \"true\";\nvar to = hidden ? String(vars.playerId) : \"\";\nvar damage = String(vars.damage == null ? \"\" : vars.damage).replace(/\\s+/g, \"\").replace(/\\u2212/g, \"-\");\nvar rollable = /^[0-9]*d?[0-9][0-9dkhl+*()-]*$/i.test(damage);\nvar dc = String(vars.saveDc || \"\"), ability = String(vars.saveAbility || \"\");\nvar save = [dc && \"DC \" + dc, ability].filter(Boolean).join(\" \");\nreturn {\n  act_title: String(vars.name || \"Action\") + (save ? \" \\u2014 \" + save + \" saving throw\" : \"\"),\n  act_text: String(vars.description || \"\"),\n  act_damage: damage,\n  act_damageType: String(vars.damageType || \"\"),\n  act_button: rollable ? \"dnd5e/roll_damage\" : \"\",\n  act_monster: String(vars.monster || \"\"),\n  act_to: to\n};"
+        "Include": "dnd5e_rolls.js",
+        "Script": "var damage = damageOf(vars.damage);\nvar dc = String(vars.saveDc || \"\"), ability = String(vars.saveAbility || \"\");\nvar save = [dc && \"DC \" + dc, ability].filter(Boolean).join(\" \");\nreturn {\n  act_title: String(vars.name || \"Action\") + (save ? \" \\u2014 \" + save + \" saving throw\" : \"\"),\n  act_text: [String(vars.description || \"\"), damage.note].filter(Boolean).join(\"\\n\"),\n  act_damage: damage.dice,\n  act_damageType: String(vars.damageType || \"\"),\n  act_button: damage.rollable ? \"dnd5e/roll_damage\" : \"\",\n  act_monster: String(vars.monster || \"\"),\n  act_to: whisperTo(vars)\n};"
       }
     },
     {

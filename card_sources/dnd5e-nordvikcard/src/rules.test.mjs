@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   armorClass, armorFromSrd, castNote, checkBonus, nextProficiency, passiveScore, setWeaponAuto, spellNumbers, weaponNumbers, weaponRules,
 } from "./rules.js";
@@ -69,6 +70,21 @@ test("SRD armor, shields and other Armor Class items", () => {
   assert.deepEqual(armorFromSrd({ bonusAc: "+1" }), { kind: "bonus", ac: 1 }); // Cloak of Protection
   assert.equal(armorFromSrd({ type: "M|XPHB", weaponCategory: "simple", bonusAc: "+5" }), null); // only while using it
   assert.equal(armorFromSrd({ type: "G" }), null);
+});
+
+test("bonuses that only apply sometimes", () => {
+  const items = (edition) => Object.values(JSON.parse(fs.readFileSync(new URL(`../../../data/srd-${edition}/items.json`, import.meta.url), "utf8"))).find(Array.isArray);
+  for (const edition of ["5.1", "5.2"]) {
+    const armor = (name) => armorFromSrd(items(edition).find((i) => i.name === name));
+    assert.deepEqual(armor("Bracers of Defense"), { kind: "unarmored", ac: 2 });
+    assert.deepEqual(armor("Arrow-Catching Shield"), { kind: "shield", ac: 2 });
+    assert.equal(armor("Rod of Alertness"), null);
+    assert.deepEqual(armor("Ring of Protection"), { kind: "bonus", ac: 1 });
+  }
+  const bracers = item({ kind: "unarmored", ac: 2 });
+  assert.equal(armorClass([bracers], "3"), 15);
+  assert.equal(armorClass([bracers, item({ kind: "heavy", ac: 18 })], "3"), 18);
+  assert.equal(armorClass([bracers, item({ kind: "shield", ac: 2 })], "3"), 15);
 });
 
 test("passive score", () => assert.equal(passiveScore("-1"), 9));

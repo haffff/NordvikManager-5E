@@ -90,18 +90,24 @@ export const castNote = ({ slot, savingThrow, saveDc }) => {
 
 // ── Armor Class ───────────────────────────────────────────────────────────────
 
-export const ARMOR_KINDS = { light: "Light armor", medium: "Medium armor", heavy: "Heavy armor", shield: "Shield", bonus: "AC bonus" };
+export const ARMOR_KINDS = { light: "Light armor", medium: "Medium armor", heavy: "Heavy armor", shield: "Shield", bonus: "AC bonus", unarmored: "AC bonus without armor" };
 const ARMOR_BY_TYPE = { LA: "light", MA: "medium", HA: "heavy", S: "shield" };
 
 export const armorHint = ({ kind, ac }) =>
-  `${ARMOR_KINDS[kind] ?? "Armor"}, AC ${kind === "shield" || kind === "bonus" ? signed(int(ac)) : int(ac)}. Counts while Armor Class is on Auto.`;
+  `${ARMOR_KINDS[kind] ?? "Armor"}, AC ${["shield", "bonus", "unarmored"].includes(kind) ? signed(int(ac)) : int(ac)}. Counts while Armor Class is on Auto.`;
 
-/** { kind, ac } of an SRD item that changes Armor Class when worn (its magic bonus included), or null. */
+/**
+ * { kind, ac } of an SRD item that changes Armor Class when worn (its magic bonus included), or null.
+ * A bonus that depends on the attack (Arrow-Catching Shield) or has to be switched on (rods) is left out.
+ */
 export const armorFromSrd = (item) => {
-  const kind = ARMOR_BY_TYPE[String(item.type ?? "").split("|")[0]];
-  const bonus = int(item.bonusAc);
+  const text = JSON.stringify(item.entries ?? "");
+  const type = String(item.type ?? "").split("|")[0];
+  const bonus = type === "RD" || /against ranged attack/i.test(text.slice(0, 120)) ? 0 : int(item.bonusAc);
+  const kind = ARMOR_BY_TYPE[type];
   if (kind && item.ac != null) return { kind, ac: int(item.ac) + bonus };
-  return bonus && !item.weapon && !item.weaponCategory ? { kind: "bonus", ac: bonus } : null;
+  if (!bonus || item.weapon || item.weaponCategory) return null;
+  return { kind: /wearing no armor/i.test(text) ? "unarmored" : "bonus", ac: bonus };
 };
 
 /** Armor Class from the equipped items: the best armor (else 10 + Dexterity), the best shield and every other bonus. */
@@ -111,7 +117,8 @@ export const armorClass = (items, dexterity) => {
   const value = { light: (ac) => ac + dex, medium: (ac) => ac + Math.min(dex, 2), heavy: (ac) => ac };
   const bodies = worn.filter((a) => value[a.kind]).map((a) => value[a.kind](a.ac));
   const shields = worn.filter((a) => a.kind === "shield").map((a) => a.ac);
-  const bonuses = worn.filter((a) => a.kind === "bonus").reduce((sum, a) => sum + a.ac, 0);
+  const unarmored = !bodies.length && !shields.length;
+  const bonuses = worn.filter((a) => a.kind === "bonus" || (a.kind === "unarmored" && unarmored)).reduce((sum, a) => sum + a.ac, 0);
   return (bodies.length ? Math.max(...bodies) : 10 + dex) + Math.max(0, ...shields) + bonuses;
 };
 

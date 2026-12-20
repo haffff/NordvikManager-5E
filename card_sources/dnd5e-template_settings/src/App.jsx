@@ -445,7 +445,7 @@ function AppInner({ Api, gameId }) {
                 Hide monster rolls from players
               </label>
               <div className="settings-field-hint">
-                What a GM rolls or uses on a monster card is shown only to that GM, and isn&apos;t kept in the chat history.
+                What a GM rolls or uses on a monster card is shown only to that GM, and isn&apos;t kept in the chat history. An initiative roll adds the monster to the turn order hidden; show it there when the players see it.
               </div>
             </section>
             <div className="settings-row">
