@@ -1,0 +1,151 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "roll_hit_die",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "34764460-d83b-5195-af1f-f0c150b5906f",
+      "Type": "RequirePermission",
+      "Data": {
+        "Label": "Only someone who may change the character",
+        "EntityId": "%cardId%",
+        "Permission": "Edit",
+        "StopIfDenied": true
+      }
+    },
+    {
+      "id": "639d6683-7a41-503a-a85a-cc80d047a324",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hitdicemax",
+        "ParentId": "%cardId%",
+        "PropertyName": "hitdicemax",
+        "Output": "hd_total",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "d4055293-4446-561b-a5b7-a22fee2d8ed5",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hitdice",
+        "ParentId": "%cardId%",
+        "PropertyName": "hitdice",
+        "Output": "hd_used",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "fe344c20-ea8d-5a3a-ada7-f8523c712290",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hit_die_size",
+        "ParentId": "%cardId%",
+        "PropertyName": "hit_die_size",
+        "Output": "hd_size",
+        "DefaultValue": "8"
+      }
+    },
+    {
+      "id": "28a46121-5f3c-5cb8-ab3f-aa519a580e96",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "constitution_mod",
+        "ParentId": "%cardId%",
+        "PropertyName": "constitution_mod",
+        "Output": "hd_con",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "d363e09a-8550-41ff-8ae5-510bc7c2dac9",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "The card's name",
+        "Name": "hd_card",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "9d4f6f38-5d50-4cc1-aeaf-d3d17a473a5e",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "Character Name on the sheet (monsters have none)",
+        "ParentId": "%cardId%",
+        "PropertyName": "character_name",
+        "Output": "hd_character",
+        "DefaultValue": ""
+      }
+    },
+    {
+      "id": "eaede2c0-a529-5f4d-a74b-04bf28b5bb76",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Dice left, and whose roll",
+        "Include": "dnd5e_rolls.js",
+        "Script": "var int = function (v, fallback) { var n = parseInt(v, 10); return isNaN(n) ? fallback : n; };\nvar left = int(vars.hd_total, 0) - int(vars.hd_used, 0);\nreturn { hd_who: nameOf(vars.hd_character, vars.hd_card), hd_left: left, hd_dice: \"1d\" + Math.max(1, int(vars.hd_size, 8)) + (int(vars.hd_con, 0) < 0 ? \"\" : \"+\") + int(vars.hd_con, 0) };"
+      }
+    },
+    {
+      "id": "25de7dbd-7db3-51b2-a33e-ca00538f162f",
+      "Type": "If",
+      "Data": {
+        "Label": "None left",
+        "Condition": "%hd_left% <= 0",
+        "Then": [
+          {
+            "id": "157415d9-3d6b-5484-ac35-901383969ae1",
+            "Type": "SendChat",
+            "Data": {
+              "Label": "Tell the player",
+              "Template": "Text",
+              "Title": "No Hit Dice left",
+              "Message": "Lower Used on the sheet after a long rest.",
+              "Player": "%playerId%"
+            }
+          },
+          {
+            "id": "3388846d-9c24-5424-ac8e-b205423ca4ea",
+            "Type": "Exit",
+            "Data": {
+              "Label": "Stop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "4d7a65c8-1413-5a2a-acec-08931fa0fd73",
+      "Type": "RollDice",
+      "Data": {
+        "Label": "Hit die",
+        "DiceString": "%hd_dice%",
+        "OutputVariable": "hd_roll",
+        "PrintToChat": false
+      }
+    },
+    {
+      "id": "a75fdfa8-f571-56bd-a5fa-3cfab29d43b3",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Spend the die and heal: at least 1, up to the maximum",
+        "Script": "// Read again just before saving: another roll may have finished since this one started.\nvar read = function (name) { var n = parseInt(game.getProperty(vars.cardId, name, \"0\"), 10); return isNaN(n) ? 0 : n; };\nvar used = read(\"hitdice\"), left = read(\"hitdicemax\") - used;\nif (left <= 0) return { hd_title: \"No Hit Dice left\", hd_message: \"This roll doesn't count.\" };\ngame.setProperty(vars.cardId, \"hitdice\", used + 1);\nvar hp = read(\"hp\"), max = read(\"maxhp\");\nvar next = hp + Math.max(1, vars.hd_roll.Result);\nif (max > 0) next = Math.max(hp, Math.min(max, next));\ngame.setProperty(vars.cardId, \"hp\", next);\nreturn { hd_title: \"Hit Die\", hd_message: \"Hit points \" + hp + \" \\u2192 \" + next + \". Hit Dice left: \" + (left - 1) };"
+      }
+    },
+    {
+      "id": "d3095abb-677f-5fc2-ab77-0fe3b10ce4b8",
+      "Type": "SendChat",
+      "Data": {
+        "Label": "The roll",
+        "Template": "Roll",
+        "RollVariable": "hd_roll",
+        "Title": "%hd_who%: %hd_title%",
+        "Message": "%hd_message%"
+      }
+    }
+  ],
+  "genericPermission": 2,
+  "gmPermission": 31
+}

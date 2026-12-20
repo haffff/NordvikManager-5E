@@ -227,6 +227,12 @@ function AppInner({ Api, gameId }) {
   const [imageContentProviderDraft, setImageContentProviderDraft] = useState(null)
   const [languageSourceUrlDraft, setLanguageSourceUrlDraft] = useState(null)
   const [proficiencySourceUrlDraft, setProficiencySourceUrlDraft] = useState(null)
+  const [savedHideRolls, setSavedHideRolls] = useGlobalProperty([Api, "dnd5e_hide_monster_rolls", "false", gameId])
+  const [hideRollsDraft, setHideRollsDraft] = useState(null) // null: as saved
+  const hideRolls = hideRollsDraft ?? (String(savedHideRolls) === "true")
+  const [savedAutomations, setSavedAutomations] = useGlobalProperty([Api, "dnd5e_automatic_numbers", "true", gameId])
+  const [automationsDraft, setAutomationsDraft] = useState(null) // null: as saved
+  const automations = automationsDraft ?? (String(savedAutomations) !== "false")
   const [dirty, setDirty] = useState(false)
   const [tab, setTab] = useState("general")
 
@@ -278,6 +284,8 @@ function AppInner({ Api, gameId }) {
     setSavedImageContentProvider(imageContentProviderDraft)
     setSavedLanguageSourceUrl(languageSourceUrlDraft)
     setSavedProficiencySourceUrl(proficiencySourceUrlDraft)
+    if (hideRollsDraft !== null) setSavedHideRolls(String(hideRollsDraft))
+    if (automationsDraft !== null) setSavedAutomations(String(automationsDraft))
     setDirty(false)
   }
 
@@ -289,6 +297,8 @@ function AppInner({ Api, gameId }) {
     setImageContentProviderDraft(savedImageContentProvider ?? "")
     setLanguageSourceUrlDraft(savedLanguageSourceUrl ?? "")
     setProficiencySourceUrlDraft(savedProficiencySourceUrl ?? "")
+    setHideRollsDraft(null)
+    setAutomationsDraft(null)
     setPingStatus({})
     setDirty(false)
   }
@@ -431,6 +441,30 @@ function AppInner({ Api, gameId }) {
       <div className="settings-body">
         {tab === "general" && (
           <>
+            <section className="settings-section">
+              <div className="section-header">
+                <h2>Rolls</h2>
+              </div>
+              <label className="settings-check">
+                <input type="checkbox" checked={hideRolls} onChange={e => { setHideRollsDraft(e.target.checked); markDirty() }} />
+                Hide monster rolls from players
+              </label>
+              <div className="settings-field-hint">
+                What a GM rolls or uses on a monster card is shown only to that GM, and isn&apos;t kept in the chat history. An initiative roll adds the monster to the turn order hidden; show it there when the players see it.
+              </div>
+            </section>
+            <section className="settings-section">
+              <div className="section-header">
+                <h2>Automatic numbers</h2>
+              </div>
+              <label className="settings-check">
+                <input type="checkbox" checked={automations} onChange={e => { setAutomationsDraft(e.target.checked); markDirty() }} />
+                Work out Armor Class and weapon numbers on character sheets
+              </label>
+              <div className="settings-field-hint">
+                On: each player can still turn Auto off for their Armor Class or a weapon. Off: the Auto boxes are hidden, and the numbers stay as they are until someone types new ones. Ability modifiers, skills, saving throws and spell numbers are always worked out.
+              </div>
+            </section>
             <div className="settings-row">
             {/* ── Attributes ──────────────────────────────────────────────────── */}
             <section className="settings-section">

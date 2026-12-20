@@ -1,5 +1,6 @@
 import React from "react";
 import { usePropertyList } from "../../hooks/usePropertyList";
+import { actionCall } from "../stats";
 
 let _idSeq = 0;
 const mkId = () => `action-${Date.now()}-${_idSeq++}`;
@@ -47,7 +48,7 @@ const ActionItem = ({ item, index, editMode, updateItem, removeItem, Api }) => {
     updateItem(index, { ...item, name, type, recharge, attackBonus, damage, damageType, reach, range, saveDc, saveAbility, description: desc, ...overrides });
 
   const fireAction = () => {
-    Api?.FireAction?.("dnd5e/dnd_attack", { name: item.name, attackBonus: item.attackBonus, damage: item.damage, damageType: item.damageType });
+    Api?.FireAction?.(...actionCall(item));
   };
 
   const titleSuffix = type === "attack"
@@ -120,9 +121,9 @@ const ActionItem = ({ item, index, editMode, updateItem, removeItem, Api }) => {
             <button
               className="dnd5e_use_btn monster_action_roll_btn"
               onClick={(e) => { e.stopPropagation(); fireAction(); }}
-              title="Roll action"
+              title={type === "attack" ? "Roll the attack" : "Show it in chat, with a damage button when it has damage"}
             >
-              Roll
+              {type === "attack" ? "Roll" : "Use"}
             </button>
           </div>
           {expanded && desc && (

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "roll_initiative",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "240c53f0-b426-5cdb-aed2-377407e71bac",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "5E Settings: hide monster rolls from players?",
+        "ParentId": "%gameId%",
+        "PropertyName": "dnd5e_hide_monster_rolls",
+        "Output": "hideMonsterRolls",
+        "DefaultValue": "false"
+      }
+    },
+    {
+      "id": "a7b59bf9-485a-5302-a386-16951d3acf4b",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Whose roll: the card's name, unless the sheet has a Character Name",
+        "Name": "init_name",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "0dd20c9f-2072-4fbc-81dd-305ed20ec2d3",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "Character Name on the sheet (monsters have none)",
+        "ParentId": "%cardId%",
+        "PropertyName": "character_name",
+        "Output": "init_character",
+        "DefaultValue": ""
+      }
+    },
+    {
+      "id": "d3a992f9-62fa-5ead-ad1b-24e6d7925ffe",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Dice and who sees it",
+        "Include": "dnd5e_rolls.js",
+        "Script": "var roll = d20(vars.bonus, vars.mode);\nreturn { init_name: nameOf(vars.init_character, vars.init_name), init_dice: roll.dice, init_note: roll.note, init_to: whisperTo(vars) };"
+      }
+    },
+    {
+      "id": "66f653fb-faa8-5408-ab5e-9277307e1bc9",
+      "Type": "RollDice",
+      "Data": {
+        "Label": "Initiative",
+        "DiceString": "%init_dice%",
+        "OutputVariable": "init_roll",
+        "PrintToChat": false
+      }
+    },
+    {
+      "id": "f636ee55-3f00-53dc-aeec-63eaea490c7c",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "The card",
+        "Name": "init_card",
+        "Value": "%cardId%"
+      }
+    },
+    {
+      "id": "70193f35-4268-5565-a84f-970d3208cdd4",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "The total",
+        "Name": "init_value",
+        "Value": "%init_roll.result%"
+      }
+    },
+    {
+      "id": "9ffe2b52-4fcf-5039-ae1e-36abc5b0f1c9",
+      "Type": "If",
+      "Data": {
+        "Label": "Only a GM changes the turn order",
+        "Condition": "'%playerIsGm%' = 'true'",
+        "Then": [
+          {
+            "id": "3580c0b3-1609-59f5-aedd-d8cf80c20889",
+            "Type": "SendChat",
+            "Data": {
+              "Label": "The roll",
+              "Template": "Roll",
+              "RollVariable": "init_roll",
+              "Title": "%init_name%: Initiative",
+              "Message": "%init_note%",
+              "Player": "%init_to%"
+            }
+          },
+          {
+            "id": "0d822480-cd11-501f-a4d8-ccedaecd74e0",
+            "Type": "ExecuteAction",
+            "Data": {
+              "Label": "Into the turn order",
+              "Value": "dnd5e/apply_initiative"
+            }
+          }
+        ],
+        "Else": [
+          {
+            "id": "a0ca9369-b2e9-5ab7-a027-cdcaa3e14906",
+            "Type": "SendChat",
+            "Data": {
+              "Label": "The roll, with a button that works for the GM",
+              "Template": "Roll",
+              "RollVariable": "init_roll",
+              "Title": "%init_name%: Initiative",
+              "Message": "%init_note%",
+              "FollowUpActionName": "dnd5e/apply_initiative",
+              "FollowUpActionLabel": "GM: add to turn order",
+              "FollowUpActionArgs": "init_card=%init_card%\ninit_value=%init_value%\ninit_name=%init_name%"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "genericPermission": 2,
+  "gmPermission": 31
+}

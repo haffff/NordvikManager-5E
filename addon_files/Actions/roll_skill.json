@@ -1,32 +1,48 @@
 {
   "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
   "name": "roll_skill",
-  "genericPermission": 2,
   "hook": 0,
   "prefix": "dnd5e",
-  "isEnabled": false,
+  "isEnabled": true,
   "content": [
     {
-      "id": "a3a3a3a3-0d00-4a00-8a00-000000000001",
+      "id": "83bf11b1-2a91-5d39-aff4-f65e7e509445",
+      "Type": "GetPropertyValue",
       "Data": {
-        "Label": "Read skill modifier",
+        "Label": "The bonus on the card",
         "ParentId": "%cardId%",
         "PropertyName": "%skill%",
-        "Output": "modifier",
+        "Output": "d20_bonus",
         "DefaultValue": "0"
-      },
-      "Type": "GetPropertyValue"
+      }
     },
     {
-      "id": "a3a3a3a3-0d00-4a00-8a00-000000000002",
+      "id": "dd9882ac-56d5-5a97-a4b8-1922e8eea40c",
+      "Type": "SetVariable",
       "Data": {
-        "Label": "Roll skill check",
-        "DiceString": "1d20+(%modifier%)",
-        "PrintToChat": true,
-        "ChatTitle": "%skill% Check"
-      },
-      "Type": "RollDice"
+        "Label": "Title",
+        "Name": "d20_title",
+        "Value": "%skill% Check"
+      }
+    },
+    {
+      "id": "2c09a604-0fb1-57b6-ae91-54ce15900ed1",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Whose roll",
+        "Name": "d20_who",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "86827d46-0a9e-51c6-a806-0f31a99b3a98",
+      "Type": "ExecuteAction",
+      "Data": {
+        "Label": "Roll it",
+        "Value": "dnd5e/roll_d20"
+      }
     }
   ],
+  "genericPermission": 2,
   "gmPermission": 31
 }

@@ -3,6 +3,8 @@ import {
   FaPlus, FaMinus, FaPen, FaLink, FaTrash, FaHourglassHalf, FaCampground, FaBed, FaHandPaper, FaStopwatch, FaCheck,
 } from "react-icons/fa";
 import { usePropertyList } from "../../hooks/usePropertyList";
+import { useSpellSlots } from "../../hooks/useSpellSlots";
+import { restSlots } from "../spellSlots";
 import { useCounters } from "../../hooks/useCounters";
 import { COUNTER_ICONS, SHOW_ON_TOKEN, iconOf, tokenIconProps, iconProperty } from "../tokenIcons";
 import { counterIcon } from "../counterIcons";
@@ -303,7 +305,12 @@ export const Counters5E = ({ Api, focus, onShowFeat }) => {
   const [counters, apply] = useCounters(Api);
   const [feats] = usePropertyList([Api, "feats", true]);
   const [adding, setAdding] = React.useState(false);
+  const [, applySlots] = useSpellSlots(Api);
 
+  const takeRest = (kind) => {
+    apply((list) => rest(list, kind));
+    applySlots((slots) => restSlots(slots, kind));
+  };
 
   const featOf = (counter) =>
     feats.find((f) => f.id === counter.featId) ??
@@ -316,10 +323,10 @@ export const Counters5E = ({ Api, focus, onShowFeat }) => {
           <button title="Start of a new round: count durations down, refill per-round counters" onClick={() => apply((list) => tickRound(list).counters)}>
             <FaHourglassHalf /> New round
           </button>
-          <button title="Refill per-round and short-rest counters" onClick={() => apply((list) => rest(list, "short"))}>
+          <button title="Refill per-round and short-rest counters, and Pact Magic slots" onClick={() => takeRest("short")}>
             <FaCampground /> Short rest
           </button>
-          <button title="Refill everything that refills on a rest" onClick={() => apply((list) => rest(list, "long"))}>
+          <button title="Refill everything that refills on a rest, and all spell slots" onClick={() => takeRest("long")}>
             <FaBed /> Long rest
           </button>
         </div>

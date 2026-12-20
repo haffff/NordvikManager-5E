@@ -1,24 +1,65 @@
 {
   "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
   "name": "dnd_attack",
-  "genericPermission": 2,
   "hook": 0,
   "prefix": "dnd5e",
-  "isEnabled": false,
+  "isEnabled": true,
   "content": [
     {
-      "id": "a5a5a5a5-0d00-4a00-8a00-000000000001",
+      "id": "12c0fef4-9002-5816-abf7-5b54489338cc",
+      "Type": "GetPropertyValue",
       "Data": {
-        "Label": "Roll attack",
-        "DiceString": "1d20+(%attackBonus%)",
-        "PrintToChat": true,
-        "ChatTitle": "%name% — Attack",
-        "FollowUpActionName": "dnd5e/roll_damage",
-        "FollowUpActionLabel": "Roll Damage",
-        "FollowUpActionArgs": "damage=%damage%\ndamageType=%damageType%\nname=%name%"
-      },
-      "Type": "RollDice"
+        "Label": "5E Settings: hide monster rolls from players?",
+        "ParentId": "%gameId%",
+        "PropertyName": "dnd5e_hide_monster_rolls",
+        "Output": "hideMonsterRolls",
+        "DefaultValue": "false"
+      }
+    },
+    {
+      "id": "8e5984de-3fa3-5ab1-a036-ce55cab0dcb8",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Dice and who sees it",
+        "Include": "dnd5e_rolls.js",
+        "Script": "var roll = d20(vars.attackBonus, vars.mode);\nreturn { atk_dice: roll.dice, atk_note: roll.note, atk_to: whisperTo(vars) };"
+      }
+    },
+    {
+      "id": "d0ff33c2-c359-59bb-a970-0cfd16bf6366",
+      "Type": "RollDice",
+      "Data": {
+        "Label": "Attack roll",
+        "DiceString": "%atk_dice%",
+        "OutputVariable": "atk_roll",
+        "PrintToChat": false
+      }
+    },
+    {
+      "id": "1242da43-21a7-50d0-a59c-703dd9bb98a0",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Natural 20: a critical hit, double damage dice",
+        "Include": "dnd5e_rolls.js",
+        "Script": "var damage = damageOf(vars.damage);\nvar kept = (vars.atk_roll.Dices || []).filter(function (d) { return d.DiceValue === 20 && d.Kept !== false; })[0];\nvar crit = !!kept && kept.Result === 20;\nvar message = [\n  vars.atk_note,\n  crit ? \"Critical hit!\" + (damage.rollable ? \" Damage dice are doubled.\" : \"\") : kept && kept.Result === 1 ? \"Natural 1: a miss\" : \"\",\n  damage.note\n].filter(Boolean).join(\". \").replace(/!\\. /g, \"! \");\nreturn {\n  atk_title: String(vars.name || \"Attack\") + \" \\u2014 \" + (crit ? \"Critical Hit!\" : \"Attack\"),\n  atk_message: message,\n  atk_damage: crit && damage.rollable ? doubleDice(damage.dice) : damage.dice,\n  atk_damageType: String(vars.damageType || \"\"),\n  atk_button: damage.rollable ? \"dnd5e/roll_damage\" : \"\",\n  atk_label: crit ? \"Roll Critical Damage\" : \"Roll Damage\",\n  atk_monster: String(vars.monster || \"\")\n};"
+      }
+    },
+    {
+      "id": "0689d922-8fbc-5c6d-abdb-8e939fa2a1fc",
+      "Type": "SendChat",
+      "Data": {
+        "Label": "The attack, with a damage button",
+        "Template": "Roll",
+        "RollVariable": "atk_roll",
+        "Title": "%atk_title%",
+        "Message": "%atk_message%",
+        "Player": "%atk_to%",
+        "FollowUpActionName": "%atk_button%",
+        "FollowUpActionLabel": "%atk_label%",
+        "FollowUpActionArgs": "damage=%atk_damage%\ndamageType=%atk_damageType%\nname=%name%\nmonster=%atk_monster%"
+      }
     }
   ],
+  "genericPermission": 2,
   "gmPermission": 31
 }

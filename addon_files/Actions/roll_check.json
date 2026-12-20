@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "roll_check",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "6c208358-266f-548b-af10-04c3bedfcf8f",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Title",
+        "Name": "d20_title",
+        "Value": "%title%"
+      }
+    },
+    {
+      "id": "2301f472-53f4-5990-a3d4-56b4b40f8a53",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Bonus",
+        "Name": "d20_bonus",
+        "Value": "%bonus%"
+      }
+    },
+    {
+      "id": "9863d842-3fd6-56dc-aeba-3f6502a073ca",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Whose roll",
+        "Name": "d20_who",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "e22bb8a6-226c-5e90-ae1d-9881d4bdda09",
+      "Type": "ExecuteAction",
+      "Data": {
+        "Label": "Roll it",
+        "Value": "dnd5e/roll_d20"
+      }
+    }
+  ],
+  "genericPermission": 2,
+  "gmPermission": 31
+}

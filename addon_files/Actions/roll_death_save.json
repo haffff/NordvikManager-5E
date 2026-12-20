@@ -1,21 +1,46 @@
 {
   "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
   "name": "roll_death_save",
-  "genericPermission": 2,
   "hook": 0,
   "prefix": "dnd5e",
-  "isEnabled": false,
+  "isEnabled": true,
   "content": [
     {
-      "id": "a4a4a4a4-0d00-4a00-8a00-000000000001",
+      "id": "ef1abf4a-7764-539f-a48c-dbeaa0bec145",
+      "Type": "SetVariable",
       "Data": {
-        "Label": "Roll death save",
-        "DiceString": "1d20",
-        "PrintToChat": true,
-        "ChatTitle": "Death Save"
-      },
-      "Type": "RollDice"
+        "Label": "Title",
+        "Name": "d20_title",
+        "Value": "Death Save"
+      }
+    },
+    {
+      "id": "973fd23d-f64a-5561-a823-a57d862d621e",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "No bonus",
+        "Name": "d20_bonus",
+        "Value": ""
+      }
+    },
+    {
+      "id": "c67aa642-8509-50b8-ac16-a6cbc44cdbf6",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Whose roll",
+        "Name": "d20_who",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "7ef4fcc9-e0a4-53bf-a3fd-6b3e37b919b1",
+      "Type": "ExecuteAction",
+      "Data": {
+        "Label": "Roll it",
+        "Value": "dnd5e/roll_d20"
+      }
     }
   ],
+  "genericPermission": 2,
   "gmPermission": 31
 }

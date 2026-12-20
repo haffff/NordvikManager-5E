@@ -3269,3 +3269,275 @@ button:active {
     width: 100%;
     box-sizing: border-box;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Rolls: advantage / disadvantage, expertise, automatic numbers
+   ═══════════════════════════════════════════════════════════════ */
+.dnd5e_roll_mode {
+    display: inline-flex;
+    align-self: center;
+    margin-left: auto;
+    border: 1px solid var(--dnd-border);
+    border-radius: 999px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.dnd5e_roll_mode button {
+    padding: 3px 9px;
+    border: none;
+    background: var(--dnd-parchment);
+    color: var(--dnd-ink-light);
+    font-family: var(--font-heading);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+
+.dnd5e_roll_mode button + button { border-left: 1px solid var(--dnd-border-light); }
+.dnd5e_roll_mode button:hover { background: var(--dnd-parchment-dark); }
+.dnd5e_roll_mode button.active { background: var(--dnd-ink-light); color: var(--dnd-parchment); }
+.dnd5e_roll_mode button.dnd5e_roll_mode_advantage { background: #1a6b2a; color: #fff; }
+.dnd5e_roll_mode button.dnd5e_roll_mode_disadvantage { background: var(--dnd-crimson); color: #fff; }
+
+/* Expertise: a ring around the proficiency dot. */
+.dnd5e_listItem_prof input[type="checkbox"].dnd5e_expertise {
+    outline: 2px solid var(--dnd-gold-light);
+    outline-offset: 1px;
+    background: var(--dnd-gold-light);
+}
+
+.dnd5e_auto_toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    font-family: var(--font-heading);
+    font-size: 9px;
+    color: var(--dnd-ink-light);
+    cursor: pointer;
+}
+
+.dnd5e_auto_toggle input { width: 11px; height: 11px; margin: 0; }
+
+.dnd5e_hit_die {
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment);
+    border: 1px solid var(--dnd-border-light);
+    border-radius: var(--radius-sm);
+}
+
+.dnd5e_weapon_rules {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    width: 100%;
+    font-size: 11px;
+    color: var(--dnd-ink-light);
+}
+
+.dnd5e_weapon_rules label { display: inline-flex; align-items: center; gap: 4px; }
+.dnd5e_weapon_rules input:not([type="checkbox"]) { width: 48px; }
+.dnd5e_weapon_rules select,
+.dnd5e_weapon_rules input:not([type="checkbox"]) {
+    font-family: var(--font-body);
+    font-size: 11px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment);
+    border: 1px solid var(--dnd-border-light);
+    border-radius: var(--radius-sm);
+    padding: 2px 4px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Coins
+   ═══════════════════════════════════════════════════════════════ */
+.dnd5e_coins { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+
+.dnd5e_coin {
+    display: flex;
+    align-items: center;
+    flex: 1 1 52px;
+    min-width: 0;
+    gap: 3px;
+    padding: 2px 5px;
+    background: var(--dnd-parchment-dark);
+    border: 1px solid var(--dnd-border-light);
+    border-left: 4px solid var(--dnd-border);
+    border-radius: var(--radius-sm);
+}
+
+.dnd5e_coin input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--dnd-ink);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.dnd5e_coin span { font-family: var(--font-heading); font-size: 9px; color: var(--dnd-ink-light); }
+.dnd5e_coin_pp { border-left-color: #b9c4cf; }
+.dnd5e_coin_gp { border-left-color: #d4a72c; }
+.dnd5e_coin_ep { border-left-color: #9fb57a; }
+.dnd5e_coin_sp { border-left-color: #a8a8a8; }
+.dnd5e_coin_cp { border-left-color: #b06a3b; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Spellcasting box and slots
+   ═══════════════════════════════════════════════════════════════ */
+.dnd5e_casting {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+    background: var(--dnd-parchment-dark);
+    border: 1px solid var(--dnd-border-light);
+    border-radius: var(--radius-sm);
+}
+
+.dnd5e_casting_row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+
+.dnd5e_casting_ability,
+.dnd5e_casting_value {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-heading);
+    font-size: 10px;
+    color: var(--dnd-ink-light);
+}
+
+.dnd5e_casting_value strong { font-family: var(--font-body); font-size: 15px; color: var(--dnd-ink); }
+
+.dnd5e_casting_ability select,
+.dnd5e_slot_max input {
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment);
+    border: 1px solid var(--dnd-border-light);
+    border-radius: var(--radius-sm);
+    padding: 2px 4px;
+}
+
+.dnd5e_casting_edit { margin-left: auto; }
+.dnd5e_slots { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.dnd5e_slot,
+.dnd5e_slot_max {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 6px;
+    font-size: 11px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment);
+    border: 1px solid var(--dnd-border-light);
+    border-radius: 999px;
+}
+
+.dnd5e_slot.empty { opacity: 0.6; }
+.dnd5e_slot_max input { width: 32px; text-align: center; }
+
+.dnd5e_slot button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    color: var(--dnd-ink-light);
+    background: transparent;
+    border: 1px solid var(--dnd-border-light);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.dnd5e_slot button:disabled { opacity: 0.3; cursor: default; }
+
+/* The button is larger than its dot, so it's easy to hit. */
+.dnd5e_slot_dots { display: flex; }
+.dnd5e_slot .dnd5e_slot_dot { width: 16px; height: 20px; border: none; border-radius: 0; background: none; box-shadow: none; }
+
+.dnd5e_slot_dot::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--dnd-crimson);
+    border-radius: 50%;
+}
+
+.dnd5e_slot_dot.left::before { background: var(--dnd-crimson); }
+.dnd5e_slot_dot:hover::before { box-shadow: 0 0 0 2px var(--dnd-border-light); }
+.dnd5e_slot.pact .dnd5e_slot_dot::before { border-color: #5b3a8c; }
+.dnd5e_slot.pact .dnd5e_slot_dot.left::before { background: #5b3a8c; }
+
+@media (pointer: coarse) {
+    .dnd5e_slot .dnd5e_slot_dot { width: 28px; height: 32px; }
+    .dnd5e_slot_dot::before { width: 14px; height: 14px; }
+}
+
+.dnd5e_cast_with {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    font-size: 11px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment-dark);
+    border-top: 1px solid var(--dnd-border-light);
+}
+
+.dnd5e_cast_with button {
+    padding: 3px 8px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment);
+    border: 1px solid var(--dnd-border);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.dnd5e_cast_with button:hover:not(:disabled) { border-color: var(--dnd-crimson); color: var(--dnd-crimson); }
+.dnd5e_cast_with button:disabled { opacity: 0.4; cursor: default; }
+
+/* ── Monster card: rollable saves and skills ─────────────────── */
+.monster_roll_chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+
+.monster_roll_chips button {
+    padding: 2px 7px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    color: var(--dnd-ink);
+    background: var(--dnd-parchment-dark);
+    border: 1px solid var(--dnd-border-light);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.monster_roll_chips button.strong { border-color: var(--dnd-crimson); font-weight: 700; }
+.monster_roll_chips button:hover { border-color: var(--dnd-crimson); color: var(--dnd-crimson); }
+.monster_card > .dnd5e_roll_mode { margin: 4px 4px 4px auto; align-self: flex-end; }
+
+/* ── 5E Settings ─────────────────────────────────────────────── */
+.settings-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+
+/* On a narrow sheet the advantage switch takes its own line under the tabs. */
+@media (max-width: 640px) {
+    .dnd5e_tabs { flex-wrap: wrap; }
+    .dnd5e_roll_mode { order: -1; flex: 1 0 100%; margin: 0 0 4px; }
+    .dnd5e_roll_mode button { flex: 1; justify-content: center; padding: 6px 4px; text-align: center; }
+}

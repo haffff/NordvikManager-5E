@@ -281,6 +281,11 @@ export const monsterToProps = (m) => {
     vulnerabilities: damageListText(m.vulnerable, "vulnerable"),
     condition_immunities: damageListText(m.conditionImmune, "conditionImmune"),
   };
+  // Proficient in Initiative (2024 stat blocks): the proficiency bonus follows the challenge rating.
+  if (m.initiative?.proficiency) {
+    const proficiency = 2 + Math.floor((Math.max(1, Number(props.cr) || 1) - 1) / 4);
+    props.initiative = Math.floor((Number(m.dex ?? 10) - 10) / 2) + m.initiative.proficiency * proficiency;
+  }
   for (const ability of ABILITIES) {
     const score = Number(m[ability] ?? 10);
     props[`${ABILITY_PROP[ability]}_attribute`] = score;

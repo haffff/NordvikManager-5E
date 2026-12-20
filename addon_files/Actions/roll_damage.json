@@ -3,18 +3,51 @@
   "name": "roll_damage",
   "hook": 0,
   "prefix": "dnd5e",
-  "isEnabled": false,
+  "isEnabled": true,
   "content": [
     {
-      "id": "a6a6a6a6-0d00-4a00-8a00-000000000001",
+      "id": "b2144860-ccd5-5a4c-a2d4-e3869bafccc7",
+      "Type": "GetPropertyValue",
       "Data": {
-        "Label": "Roll damage",
-        "DiceString": "%damage%",
-        "PrintToChat": true,
-        "ChatTitle": "%name% — Damage (%damageType%)"
-      },
-      "Type": "RollDice"
+        "Label": "5E Settings: hide monster rolls from players?",
+        "ParentId": "%gameId%",
+        "PropertyName": "dnd5e_hide_monster_rolls",
+        "Output": "hideMonsterRolls",
+        "DefaultValue": "false"
+      }
+    },
+    {
+      "id": "d8904f99-1a65-58dc-a2e2-17ceb0e14acc",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Damage dice, title and who sees it",
+        "Include": "dnd5e_rolls.js",
+        "Script": "var damage = damageOf(vars.damage);\nvar type = String(vars.damageType || \"\");\nreturn {\n  dmg_dice: damage.rollable ? damage.dice : \"0\",\n  dmg_title: String(vars.name || \"Attack\") + \" \\u2014 Damage\" + (type ? \" (\" + type + \")\" : \"\"),\n  dmg_note: damage.note,\n  dmg_to: whisperTo(vars)\n};"
+      }
+    },
+    {
+      "id": "fbc546f8-b8a4-5bf7-af6c-e6546db79be4",
+      "Type": "RollDice",
+      "Data": {
+        "Label": "Damage roll",
+        "DiceString": "%dmg_dice%",
+        "OutputVariable": "dmg_roll",
+        "PrintToChat": false
+      }
+    },
+    {
+      "id": "b942bc80-d5ca-5aa7-a7ff-ef8e6e34da82",
+      "Type": "SendChat",
+      "Data": {
+        "Label": "The damage",
+        "Template": "Roll",
+        "RollVariable": "dmg_roll",
+        "Title": "%dmg_title%",
+        "Player": "%dmg_to%",
+        "Message": "%dmg_note%"
+      }
     }
   ],
+  "genericPermission": 2,
   "gmPermission": 31
 }

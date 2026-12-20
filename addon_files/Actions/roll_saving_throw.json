@@ -1,32 +1,48 @@
 {
   "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
   "name": "roll_saving_throw",
-  "genericPermission": 2,
   "hook": 0,
   "prefix": "dnd5e",
-  "isEnabled": false,
+  "isEnabled": true,
   "content": [
     {
-      "id": "a2a2a2a2-0d00-4a00-8a00-000000000001",
+      "id": "a5afc107-c9a1-5eaf-a944-383eea5d6d02",
+      "Type": "GetPropertyValue",
       "Data": {
-        "Label": "Read saving throw modifier",
+        "Label": "The bonus on the card",
         "ParentId": "%cardId%",
         "PropertyName": "%attribute%_save",
-        "Output": "modifier",
+        "Output": "d20_bonus",
         "DefaultValue": "0"
-      },
-      "Type": "GetPropertyValue"
+      }
     },
     {
-      "id": "a2a2a2a2-0d00-4a00-8a00-000000000002",
+      "id": "24a92d93-b1bd-569b-a2f0-b2fcf4f8bb1c",
+      "Type": "SetVariable",
       "Data": {
-        "Label": "Roll saving throw",
-        "DiceString": "1d20+(%modifier%)",
-        "PrintToChat": true,
-        "ChatTitle": "%attribute% Saving Throw"
-      },
-      "Type": "RollDice"
+        "Label": "Title",
+        "Name": "d20_title",
+        "Value": "%attribute% Saving Throw"
+      }
+    },
+    {
+      "id": "ee7d85b8-6da2-5d96-a1b8-f571df50aa32",
+      "Type": "SetVariable",
+      "Data": {
+        "Label": "Whose roll",
+        "Name": "d20_who",
+        "Value": "%q:{cardId}.name%"
+      }
+    },
+    {
+      "id": "3938cb63-9bf2-5edc-a521-4c320b6fc36e",
+      "Type": "ExecuteAction",
+      "Data": {
+        "Label": "Roll it",
+        "Value": "dnd5e/roll_d20"
+      }
     }
   ],
+  "genericPermission": 2,
   "gmPermission": 31
 }

@@ -33,3 +33,17 @@ test("the settings card, which also loads only shared.css, has every class it us
   const classes = new Set(source.match(/(?:settings|ping|section|btn|unsaved|input)-[a-z-]+[a-z]/g) ?? []);
   for (const name of classes) assert.ok(new RegExp(`\\.${name}(?![a-z-])`).test(shared), `.${name} missing from shared.css`);
 });
+
+test("the classes of the sheet's and monster card's newer parts are styled in shared.css", () => {
+  const files = [
+    ...["Spellcasting5E", "Spells5E", "Coins5E", "ArmorClass5E", "RollModeSwitch", "HPPanel5E", "Weapons5E"].map((n) => `card_sources/dnd5e-nordvikcard/src/components/${n}.jsx`),
+    "card_sources/dnd5e-monstercard/src/components/CombatStats.jsx",
+  ];
+  const names = /\b(?:dnd5e_(?:roll_mode|auto|hit_die|coin|casting|slot|cast_with|weapon_rules|expertise)[a-z_]*|monster_roll_[a-z_]+)/g;
+  const found = files.flatMap((file) => (read(file).match(names) ?? []).map((name) => [file, name]));
+  assert.ok(found.length > 15);
+  for (const [file, name] of found) {
+    const defined = name.endsWith("_") ? shared.includes(`.${name}`) : new RegExp(`\\.${name}\\b`).test(shared);
+    assert.ok(defined, `${file}: .${name} missing from shared.css`);
+  }
+});

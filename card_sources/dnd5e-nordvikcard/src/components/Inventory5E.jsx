@@ -3,6 +3,8 @@ import { FaSearch, FaPlus, FaMinus, FaGripVertical, FaDice, FaChevronRight, FaCh
 import { usePropertyList } from "../../hooks/usePropertyList";
 import { useItemsData } from "../../hooks/useItemsData";
 import { DMGTYPE_LABEL, entriesToText, formatValue, resolveTypeLabel, mkId } from "../srdHelpers";
+import { ARMOR_KINDS, armorFromSrd, armorHint } from "../rules";
+import { Coins5E } from "./Coins5E";
 
 const blankItem = () => ({
   id: mkId(),
@@ -34,6 +36,8 @@ const itemFromSrd = (item) => ({
   dmgType: item.dmgType ?? "",
   value: item.value ? formatValue(item.value) : "",
   itemType: resolveTypeLabel(item.type),
+  armor: armorFromSrd(item),
+  equipped: false,
 });
 
 const formatWeight = (w) => (w % 1 === 0 ? `${w}` : w.toFixed(1));
@@ -143,6 +147,7 @@ export const Inventory5E = ({ Api }) => {
           {edit ? "✓ Done" : "Edit"}
         </button>
       </div>
+      <Coins5E Api={Api} />
       {searchOpen && <ItemSearchPanel itemsData={itemsData} onAdd={addItem} onClose={() => setSearchOpen(false)} />}
       {items.length > 0 && (
         <div className="dnd5e_inventory_header">
@@ -189,6 +194,27 @@ export const Inventory5E = ({ Api }) => {
           <span>Carried Weight</span>
           <span>{formatWeight(totalWeight)} lb</span>
         </div>
+      )}
+    </div>
+  );
+};
+
+// Whether wearing the item changes Armor Class, and how.
+const ArmorEditor = ({ armor, onChange }) => {
+  const [ac, setAc] = React.useState(armor?.ac ?? "");
+  React.useEffect(() => setAc(armor?.ac ?? ""), [armor?.ac]);
+
+  return (
+    <div className="dnd5e_weapon_rules">
+      <select aria-label="Armor" value={armor?.kind ?? ""} onChange={(e) => onChange(e.target.value ? { kind: e.target.value, ac: parseInt(ac, 10) || 0 } : null)}>
+        <option value="">Not armor</option>
+        {Object.entries(ARMOR_KINDS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      {armor && (
+        <label>
+          AC
+          <input value={ac} onChange={(e) => setAc(e.target.value)} onBlur={() => onChange({ ...armor, ac: parseInt(ac, 10) || 0 })} />
+        </label>
       )}
     </div>
   );
@@ -275,6 +301,11 @@ const InventoryItem = ({ Api, item, index, removeItem, edit, onDragStart, update
             </span>
           )}
         </div>
+        {!edit && item.armor && (
+          <label className="dnd5e_auto_toggle" title={armorHint(item.armor)}>
+            <input type="checkbox" checked={!!item.equipped} onChange={(e) => save({ equipped: e.target.checked })} /> Worn
+          </label>
+        )}
         <div className="dnd5e_inventory_col_qty">
           {edit ? (
             <input
@@ -326,6 +357,7 @@ const InventoryItem = ({ Api, item, index, removeItem, edit, onDragStart, update
       </div>
       {edit && (
         <div className="dnd5e_inventory_edit_extras">
+          <ArmorEditor armor={item.armor} onChange={(armor) => save({ armor })} />
           <input
             className="dnd5e_inventory_action_input"
             placeholder="Action name (optional)"

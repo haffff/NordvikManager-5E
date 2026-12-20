@@ -16,6 +16,25 @@ edition in the addon settings (Item / Spell sources, Languages); new games start
 
 This addon is not affiliated with or endorsed by Wizards of the Coast.
 
+## Playing
+
+Needs NordvikManager 0.0.5 or newer.
+
+- **Rolls:** click a skill, save, weapon or monster action. The Advantage / Disadvantage switch applies to the next
+  d20 roll. Attack messages have a damage button; after a natural 20 it rolls twice the dice.
+- **Initiative:** a GM's roll goes straight into the map's turn order. A player's roll has a button in chat that
+  only the GM can use. Roll again to change it.
+- **Names:** initiative, checks, saves and Hit Dice use the Character Name on the sheet, or the card's name when it
+  is empty.
+- **Spells:** pick the spellcasting ability for the save DC and attack bonus, and set how many slots the character
+  has. Cast asks which slot to spend; rests give them back.
+- **Automatic numbers:** Armor Class from worn armor and weapon bonuses from abilities. Turn **Auto** off to type
+  your own; numbers typed before this version stay as they are. A GM can switch both off for the whole game in
+  5E Settings → Card Settings → Automatic numbers.
+- **Hit Dice:** rolling one heals and marks it used.
+- **5E Settings → Hide monster rolls from players** sends the GM's monster card rolls only to the GM, and adds those
+  monsters to the turn order hidden.
+
 ## Monsters
 
 **5E Create → Create Monster Card** (or right-click the map → Add → Monster) lists the monsters of the game's

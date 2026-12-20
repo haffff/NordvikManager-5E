@@ -5,6 +5,8 @@ export const Skills5E = ({ Api, skills }) => (
     <div className="dnd-panel-title">Skills</div>
     {skills.map((skill) => (
       <BonusListItem5E
+        key={skill.name}
+        expertise
         Api={Api}
         name={skill.name}
         modifier={skill.modifier + "_mod"}
