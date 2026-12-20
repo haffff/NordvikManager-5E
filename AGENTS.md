@@ -1,10 +1,10 @@
-<!-- Source: https://nordvikmanager.pl/ai/AGENTS.md. Refresh this file from there when the platform changes. -->
+<!-- Source: https://nordvikmanager.xyz/ai/AGENTS.md. Refresh this file from there when the platform changes. -->
 
 # Building NordvikManager addons: guide for AI assistants
 
 You are helping someone build an addon for **NordvikManager**, a web app for tabletop RPGs (a GM's server, players in the browser). Addons add **cards** (sheets, notes, tools), **actions** (server-side automation) and **themes**. Follow this file; when it doesn't answer something, read the linked page. **Never guess an API name, step, hook or field. If it isn't here or in the docs, it doesn't exist.**
 
-Full docs: https://nordvikmanager.pl/addon-guide/
+Full docs: https://nordvikmanager.xyz/addon-guide/
 Starter template (copy it): https://github.com/haffff/NordvikManager-Addons/tree/main/template
 
 ## 1. What an addon is
@@ -42,7 +42,7 @@ Kinds of addons: **cards** (templates/views + actions), **actions only** (automa
 
 ## 3. Cards
 
-Docs: https://nordvikmanager.pl/addon-guide/cards/overview, https://nordvikmanager.pl/addon-guide/cards/building-a-card
+Docs: https://nordvikmanager.xyz/addon-guide/cards/overview, https://nordvikmanager.xyz/addon-guide/cards/building-a-card
 
 - A **template** is the blueprint (page + scripts + default `properties`); each **card** made from it copies the properties and keeps its own values. A **view** is a single page (settings, wizard), opened by the **ShowView** step.
 - The page runs in a **sandboxed iframe** with a null origin. It reaches the app only through `window.CardAPI`.
@@ -63,7 +63,7 @@ Docs: https://nordvikmanager.pl/addon-guide/cards/overview, https://nordvikmanag
 
 ## 4. Card API cheat sheet
 
-Docs: https://nordvikmanager.pl/addon-guide/cards/card-api. Every call that returns something returns a **Promise**.
+Docs: https://nordvikmanager.xyz/addon-guide/cards/card-api. Every call that returns something returns a **Promise**.
 
 | Group | Members |
 |---|---|
@@ -85,8 +85,8 @@ Errors: refused calls reject with an `Error` that says why. Calls time out after
 
 ## 5. Actions
 
-Docs: https://nordvikmanager.pl/addon-guide/actions/overview, step reference: https://nordvikmanager.pl/addon-guide/actions/steps
-Every step with every argument: section 5 of https://nordvikmanager.pl/ai/ACTIONS.md (the guide for writing single actions).
+Docs: https://nordvikmanager.xyz/addon-guide/actions/overview, step reference: https://nordvikmanager.xyz/addon-guide/actions/steps
+Every step with every argument: section 5 of https://nordvikmanager.xyz/ai/ACTIONS.md (the guide for writing single actions).
 
 Actions run on the GM's server, so they're the place for anything authoritative: rolls, changing other entities, creating cards, calling web APIs.
 
@@ -119,7 +119,7 @@ Actions run on the GM's server, so they're the place for anything authoritative:
 - In addon files, `isEnabled` is ignored (addon actions are always enabled) and `prefix` is replaced by the key.
 - `hookFilter` says which occurrences of the hook run the action. Chat Command (19) needs it: the commands without `/`, e.g. `"poll, vote"`; only those reach the action and other unknown commands still get "Wrong command". Other hooks take none.
 
-Hooks (`hook` number): 0 none (called by name), 1 Install, 2 Uninstall, 3 Player Join, 4 Player Leave, 5 Player Load, 6 Element Added, 7 Element Updated, 8 Element Moved, 9 Element Removed, 10 Property Added, 11 Property Updated, 12 Property Removed, 13 Map Added, 14 Map Updated, 15 Map Removed, 16 Map Changed, 17 Game Updated, 18 Chat Message, 19 Chat Command (needs `"hookFilter"`: the commands it handles, e.g. `"poll, vote"`), 20 Card Added, 21 Card Updated, 22 Card Deleted, 23 Turn Changed. Docs: https://nordvikmanager.pl/addon-guide/actions/hooks
+Hooks (`hook` number): 0 none (called by name), 1 Install, 2 Uninstall, 3 Player Join, 4 Player Leave, 5 Player Load, 6 Element Added, 7 Element Updated, 8 Element Moved, 9 Element Removed, 10 Property Added, 11 Property Updated, 12 Property Removed, 13 Map Added, 14 Map Updated, 15 Map Removed, 16 Map Changed, 17 Game Updated, 18 Chat Message, 19 Chat Command (needs `"hookFilter"`: the commands it handles, e.g. `"poll, vote"`), 20 Card Added, 21 Card Updated, 22 Card Deleted, 23 Turn Changed. Docs: https://nordvikmanager.xyz/addon-guide/actions/hooks
 
 ## 6. Themes
 
@@ -133,7 +133,7 @@ One stylesheet resource plus an install action (hook 1) that adds its id to the 
 4. `pnpm run pack` → `packed.zip`.
 5. In the game: *Addons → Addons → Install*, pick `packed.zip`. To install a new build of the same version, uninstall first (*Installed* tab).
 6. Check the browser console: a blocked request names the host or the rule (Content-Security-Policy).
-7. Release: raise `version`, merge, run the repository's **Release** workflow. The first release is added to the registry by a pull request to https://github.com/haffff/NordvikManager-Addons (`addons.json`); later releases are picked up automatically. Docs: https://nordvikmanager.pl/addon-guide/cards/packaging
+7. Release: raise `version`, merge, run the repository's **Release** workflow. The first release is added to the registry by a pull request to https://github.com/haffff/NordvikManager-Addons (`addons.json`); later releases are picked up automatically. Docs: https://nordvikmanager.xyz/addon-guide/cards/packaging
 
 ## 8. Don't
 
