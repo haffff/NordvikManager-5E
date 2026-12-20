@@ -1,8 +1,12 @@
 import { useProperty } from "../../hooks/useProperty";
 
 export const DeathSaves = ({ Api }) => {
-  const [successes, setSuccesses] = useProperty([Api, "death_save_success", 0]);
-  const [failures, setFailures] = useProperty([Api, "death_save_failure", 0]);
+  const [storedSuccesses, setSuccesses] = useProperty([Api, "death_save_success", 0]);
+  const [storedFailures, setFailures] = useProperty([Api, "death_save_failure", 0]);
+
+  // Stored values come back as text.
+  const successes = Number(storedSuccesses) || 0;
+  const failures = Number(storedFailures) || 0;
 
   // Clicking the highest checked box unchecks it; any other box sets the count to it.
   const toggleSuccess = (n) => {

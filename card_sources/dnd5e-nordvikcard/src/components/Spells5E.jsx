@@ -2,6 +2,10 @@ import React from "react";
 import { FaSearch, FaPlus, FaMinus, FaAngleRight, FaAngleDown } from "react-icons/fa";
 import { usePropertyList } from "../../hooks/usePropertyList";
 import { useSpellsData } from "../../hooks/useSpellsData";
+import { useSpellSlots } from "../../hooks/useSpellSlots";
+import { castNote } from "../rules";
+import { castOptions, slotName, spendSlot } from "../spellSlots";
+import { Spellcasting5E, useSpellcasting } from "./Spellcasting5E";
 import { SCHOOL_LABEL, stripTags, spellFromSrd, mkId } from "../srdHelpers";
 
 const SPELL_LEVELS = ["Cantrip", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
@@ -124,9 +128,12 @@ export const Spells5E = ({ Api }) => {
   const { spells: spellData, loading, error, load } = useSpellsData(Api);
   const [edit, setEdit] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const casting = useSpellcasting(Api);
+  const [slots, applySlots] = useSpellSlots(Api);
 
   return (
     <div className="dnd5e_spells_container">
+      <Spellcasting5E Api={Api} casting={casting} slots={slots} applySlots={applySlots} />
       <div className="dnd5e_inventory_toolbar">
         <button
           className="dnd5e_inventory_search_btn"
@@ -206,6 +213,9 @@ export const Spells5E = ({ Api }) => {
               edit={edit}
               removeSpell={removeSpell}
               updateSpell={updateSpell}
+              casting={casting}
+              slots={slots}
+              applySlots={applySlots}
               Api={Api}
             />
           ))}
@@ -215,7 +225,8 @@ export const Spells5E = ({ Api }) => {
   );
 };
 
-const SpellRow = ({ Api, spell, index, edit, removeSpell, updateSpell }) => {
+const SpellRow = ({ Api, spell, index, edit, removeSpell, updateSpell, casting, slots, applySlots }) => {
+  const [choosing, setChoosing] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
   const [name, setName] = React.useState(spell.name);
   const [level, setLevel] = React.useState(spell.level ?? "0");
@@ -246,6 +257,39 @@ const SpellRow = ({ Api, spell, index, edit, removeSpell, updateSpell }) => {
   const levelLabel = SPELL_LEVELS[parseInt(level, 10)] ?? level;
   const concentration = spell.concentration;
   const ritual = spell.ritual;
+
+  // The slots it can be cast with. A cantrip, or no slots set up: it's cast without asking.
+  const options = castOptions(slots, parseInt(level, 10) || 0);
+
+  const cast = (slot) => {
+    setChoosing(false);
+    if (slot) applySlots((s) => spendSlot(s, slot.key));
+    const payload = {
+      name,
+      level,
+      levelLabel,
+      school,
+      schoolLabel,
+      castingTime,
+      range,
+      duration,
+      concentration: concentration ?? false,
+      ritual: ritual ?? false,
+      components: spell.components ?? "",
+      prepared,
+      description: spell.description ?? "",
+      descHigher: spell.descHigher ?? "",
+      source: spell.source ?? "",
+      castLevel: slot?.level ?? level,
+      saveDc: casting.ability ? casting.saveDc : "",
+      castNote: castNote({
+        slot: slot && `${slotName(slot)} slot`,
+        savingThrow: spell.savingThrow,
+        saveDc: casting.ability ? casting.saveDc : null,
+      }),
+    };
+    Api.FireAction(action || "dnd5e/DisplaySpellDescription", { ...payload, ...parseActionArgs(actionArgs) });
+  };
 
   return (
     <div className={`dnd5e_spell_row_wrap${prepared ? " dnd5e_spell_prepared" : ""}`}>
@@ -310,27 +354,7 @@ const SpellRow = ({ Api, spell, index, edit, removeSpell, updateSpell }) => {
           {!edit && (
             <button
               className="dnd5e_use_btn"
-              onClick={() => {
-                const payload = {
-                  name,
-                  level,
-                  levelLabel,
-                  school,
-                  schoolLabel,
-                  castingTime,
-                  range,
-                  duration,
-                  concentration: concentration ?? false,
-                  ritual: ritual ?? false,
-                  components: spell.components ?? "",
-                  prepared,
-                  description: spell.description ?? "",
-                  descHigher: spell.descHigher ?? "",
-                  source: spell.source ?? "",
-                };
-                const actionName = action || "dnd5e/DisplaySpellDescription";
-                Api.FireAction(actionName, { ...payload, ...parseActionArgs(actionArgs) });
-              }}
+              onClick={() => (options.length ? setChoosing((v) => !v) : cast(null))}
             >
               Cast
             </button>
@@ -342,6 +366,16 @@ const SpellRow = ({ Api, spell, index, edit, removeSpell, updateSpell }) => {
           </button>
         )}
       </div>
+      {choosing && !edit && (
+        <div className="dnd5e_cast_with">
+          <span>Cast with</span>
+          {options.map((slot) => (
+            <button key={slot.key} disabled={!slot.left} onClick={() => cast(slot)}>{slotName(slot)} ({slot.left} left)</button>
+          ))}
+          <button title="A ritual, a feat, an item…" onClick={() => cast(null)}>Don&apos;t spend a slot</button>
+          <button onClick={() => setChoosing(false)}>Cancel</button>
+        </div>
+      )}
       {expanded && !edit && (
         <div className="dnd5e_spell_accordion">
           {spell.components && (

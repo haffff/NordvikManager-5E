@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "roll_d20",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "e45e168a-3d0b-5fcd-ac6a-f8f0af4d77d7",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "5E Settings: hide monster rolls from players?",
+        "ParentId": "%gameId%",
+        "PropertyName": "dnd5e_hide_monster_rolls",
+        "Output": "hideMonsterRolls",
+        "DefaultValue": "false"
+      }
+    },
+    {
+      "id": "507c2b71-a3e4-51e3-abd1-5cb7fdd5afef",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Dice, title and who sees it",
+        "Script": "var hidden = String(vars.monster) === \"true\" && String(vars.playerIsGm) === \"true\" && String(vars.hideMonsterRolls) === \"true\";\nvar to = hidden ? String(vars.playerId) : \"\";\nvar mode = String(vars.mode || \"\").toLowerCase();\nvar die = mode === \"advantage\" ? \"2d20kh1\" : mode === \"disadvantage\" ? \"2d20kl1\" : \"1d20\";\nvar bonus = String(vars.d20_bonus == null ? \"\" : vars.d20_bonus).replace(/\\s+/g, \"\").replace(/^\\++/, \"\");\nif (!/^-?[0-9dkhl+*()-]*[0-9)]$/i.test(bonus)) bonus = \"\";\nvar note = mode === \"advantage\" ? \"With advantage\" : mode === \"disadvantage\" ? \"With disadvantage\" : \"\";\nvar who = String(vars.d20_who || \"\");\nvar title = String(vars.d20_title || \"Check\").replace(/_/g, \" \");\ntitle = title.charAt(0).toUpperCase() + title.slice(1);\nreturn { d20_dice: bonus === \"\" ? die : die + (/^-\\d+$/.test(bonus) ? bonus : /^\\d+$/.test(bonus) ? \"+\" + bonus : \"+(\" + bonus + \")\"), d20_note: note, d20_to: to, d20_fullTitle: who ? who + \": \" + title : title };"
+      }
+    },
+    {
+      "id": "6c15f7fd-bb44-5bc8-a092-4f49ff9f1bf1",
+      "Type": "RollDice",
+      "Data": {
+        "Label": "Roll",
+        "DiceString": "%d20_dice%",
+        "OutputVariable": "d20_roll",
+        "PrintToChat": false
+      }
+    },
+    {
+      "id": "8a6a91f8-3426-5107-a696-b903f9a70aa3",
+      "Type": "SendChat",
+      "Data": {
+        "Label": "To everyone, or only the GM for a hidden monster roll",
+        "Template": "Roll",
+        "RollVariable": "d20_roll",
+        "Title": "%d20_fullTitle%",
+        "Message": "%d20_note%",
+        "Player": "%d20_to%"
+      }
+    }
+  ],
+  "gmPermission": 31
+}

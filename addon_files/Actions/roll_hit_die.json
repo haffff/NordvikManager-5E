@@ -1,0 +1,161 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "roll_hit_die",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "34764460-d83b-5195-af1f-f0c150b5906f",
+      "Type": "RequirePermission",
+      "Data": {
+        "Label": "Only someone who may change the character",
+        "EntityId": "%cardId%",
+        "Permission": "Edit",
+        "StopIfDenied": true
+      }
+    },
+    {
+      "id": "639d6683-7a41-503a-a85a-cc80d047a324",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hitdicemax",
+        "ParentId": "%cardId%",
+        "PropertyName": "hitdicemax",
+        "Output": "hd_total",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "d4055293-4446-561b-a5b7-a22fee2d8ed5",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hitdice",
+        "ParentId": "%cardId%",
+        "PropertyName": "hitdice",
+        "Output": "hd_used",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "fe344c20-ea8d-5a3a-ada7-f8523c712290",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hit_die_size",
+        "ParentId": "%cardId%",
+        "PropertyName": "hit_die_size",
+        "Output": "hd_size",
+        "DefaultValue": "8"
+      }
+    },
+    {
+      "id": "28a46121-5f3c-5cb8-ab3f-aa519a580e96",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "constitution_mod",
+        "ParentId": "%cardId%",
+        "PropertyName": "constitution_mod",
+        "Output": "hd_con",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "d2b38676-7b85-5583-a8f1-e2878ce32578",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "hp",
+        "ParentId": "%cardId%",
+        "PropertyName": "hp",
+        "Output": "hd_hp",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "3c7dcea1-46dd-5544-a28a-cb95510aa726",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "maxhp",
+        "ParentId": "%cardId%",
+        "PropertyName": "maxhp",
+        "Output": "hd_maxhp",
+        "DefaultValue": "0"
+      }
+    },
+    {
+      "id": "eaede2c0-a529-5f4d-a74b-04bf28b5bb76",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Dice left",
+        "Script": "var int = function (v, fallback) { var n = parseInt(v, 10); return isNaN(n) ? fallback : n; };\nvar left = int(vars.hd_total, 0) - int(vars.hd_used, 0);\nreturn { hd_left: left, hd_dice: \"1d\" + Math.max(1, int(vars.hd_size, 8)) + (int(vars.hd_con, 0) < 0 ? \"\" : \"+\") + int(vars.hd_con, 0) };"
+      }
+    },
+    {
+      "id": "25de7dbd-7db3-51b2-a33e-ca00538f162f",
+      "Type": "If",
+      "Data": {
+        "Label": "None left",
+        "Condition": "%hd_left% <= 0",
+        "Then": [
+          {
+            "id": "157415d9-3d6b-5484-ac35-901383969ae1",
+            "Type": "SendChat",
+            "Data": {
+              "Label": "Tell the player",
+              "Template": "Text",
+              "Title": "No Hit Dice left",
+              "Message": "Lower Used on the sheet after a long rest.",
+              "Player": "%playerId%"
+            }
+          },
+          {
+            "id": "3388846d-9c24-5424-ac8e-b205423ca4ea",
+            "Type": "Exit",
+            "Data": {
+              "Label": "Stop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "4d7a65c8-1413-5a2a-acec-08931fa0fd73",
+      "Type": "RollDice",
+      "Data": {
+        "Label": "Hit die",
+        "DiceString": "%hd_dice%",
+        "OutputVariable": "hd_roll",
+        "PrintToChat": false
+      }
+    },
+    {
+      "id": "a75fdfa8-f571-56bd-a5fa-3cfab29d43b3",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Hit points regained: at least 1, up to the maximum",
+        "Script": "var int = function (v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; };\nvar hp = int(vars.hd_hp), max = int(vars.hd_maxhp);\nvar next = hp + Math.max(1, vars.hd_roll.Result);\nif (max > 0) next = Math.max(hp, Math.min(max, next));\nreturn { hd_newHp: next, hd_newUsed: int(vars.hd_used) + 1, hd_message: \"Hit points \" + hp + \" \\u2192 \" + next + \". Hit Dice left: \" + (vars.hd_left - 1) };"
+      }
+    },
+    {
+      "id": "affce61d-faa4-5dff-a882-d2c1fd8cc275",
+      "Type": "SetProperties",
+      "Data": {
+        "Label": "Hit points and the used die",
+        "ParentId": "%cardId%",
+        "Properties": "hp=%hd_newHp%\nhitdice=%hd_newUsed%"
+      }
+    },
+    {
+      "id": "d3095abb-677f-5fc2-ab77-0fe3b10ce4b8",
+      "Type": "SendChat",
+      "Data": {
+        "Label": "The roll",
+        "Template": "Roll",
+        "RollVariable": "hd_roll",
+        "Title": "%q:{cardId}.name%: Hit Die",
+        "Message": "%hd_message%"
+      }
+    }
+  ],
+  "genericPermission": 2,
+  "gmPermission": 31
+}

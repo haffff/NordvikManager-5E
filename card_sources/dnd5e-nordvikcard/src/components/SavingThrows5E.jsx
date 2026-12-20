@@ -5,6 +5,7 @@ export const SavingThrows5E = ({ Api, attributesList }) => (
     <div className="dnd-panel-title">Saving Throws</div>
     {attributesList.map((attr) => (
       <BonusListItem5E
+        key={attr.attribute}
         Api={Api}
         name={attr.attribute + "_save"}
         modifier={attr.attribute + "_mod"}

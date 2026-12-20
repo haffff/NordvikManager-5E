@@ -1,0 +1,44 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "monster_action",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "f5ed6e38-17f6-58b1-a17d-bfd7ea6c6088",
+      "Type": "GetPropertyValue",
+      "Data": {
+        "Label": "5E Settings: hide monster rolls from players?",
+        "ParentId": "%gameId%",
+        "PropertyName": "dnd5e_hide_monster_rolls",
+        "Output": "hideMonsterRolls",
+        "DefaultValue": "false"
+      }
+    },
+    {
+      "id": "4f7a1fdd-76a2-5f10-ad01-1dcaf34f8f58",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Title (with the saving throw) and the damage button",
+        "Script": "var hidden = String(vars.monster) === \"true\" && String(vars.playerIsGm) === \"true\" && String(vars.hideMonsterRolls) === \"true\";\nvar to = hidden ? String(vars.playerId) : \"\";\nvar damage = String(vars.damage == null ? \"\" : vars.damage).replace(/\\s+/g, \"\").replace(/\\u2212/g, \"-\");\nvar rollable = /^[0-9]*d?[0-9][0-9dkhl+*()-]*$/i.test(damage);\nvar dc = String(vars.saveDc || \"\"), ability = String(vars.saveAbility || \"\");\nvar save = [dc && \"DC \" + dc, ability].filter(Boolean).join(\" \");\nreturn {\n  act_title: String(vars.name || \"Action\") + (save ? \" \\u2014 \" + save + \" saving throw\" : \"\"),\n  act_text: String(vars.description || \"\"),\n  act_damage: damage,\n  act_damageType: String(vars.damageType || \"\"),\n  act_button: rollable ? \"dnd5e/roll_damage\" : \"\",\n  act_monster: String(vars.monster || \"\"),\n  act_to: to\n};"
+      }
+    },
+    {
+      "id": "c40df37c-7eba-5f3c-a98f-3f85a290f5d6",
+      "Type": "SendChat",
+      "Data": {
+        "Label": "What it does, with a damage button",
+        "Template": "Text",
+        "Title": "%act_title%",
+        "Message": "%act_text%",
+        "Player": "%act_to%",
+        "FollowUpActionName": "%act_button%",
+        "FollowUpActionLabel": "Roll Damage",
+        "FollowUpActionArgs": "damage=%act_damage%\ndamageType=%act_damageType%\nname=%name%\nmonster=%act_monster%"
+      }
+    }
+  ],
+  "genericPermission": 2,
+  "gmPermission": 31
+}

@@ -2,7 +2,9 @@ import React from "react";
 import { FaSearch, FaPlus, FaMinus, FaGripVertical, FaDice, FaChevronRight, FaChevronDown } from "react-icons/fa";
 import { usePropertyList } from "../../hooks/usePropertyList";
 import { useItemsData } from "../../hooks/useItemsData";
+import { useProperty } from "../../hooks/useProperty";
 import { DMGTYPE_LABEL, entriesToText, resolveTypeLabel, mkId } from "../srdHelpers";
+import { WEAPON_ABILITIES, setWeaponAuto, weaponNumbers, weaponRules } from "../rules";
 
 // SRD item types that count as weapons (melee / ranged).
 const WEAPON_TYPES = new Set(["M", "R"]);
@@ -35,6 +37,7 @@ const weaponFromSrd = (item) => ({
   rarity: item.rarity && item.rarity !== "none" ? item.rarity : "",
   itemType: resolveTypeLabel(item.type),
   weaponCategory: item.weaponCategory ?? "",
+  ...weaponRules(item),
 });
 
 const WeaponSearchPanel = ({ itemsData, onAdd, onClose }) => {
@@ -119,6 +122,14 @@ export const Weapons5E = ({ Api }) => {
   const itemsData = useItemsData(Api);
   const dragRef = React.useRef(null);
 
+  // What automatic weapons are calculated from.
+  const [strength] = useProperty([Api, "strength_mod", 0]);
+  const [dexterity] = useProperty([Api, "dexterity_mod", 0]);
+  const [proficiency] = useProperty([Api, "proficiency_bonus", 0]);
+  const [spellAbility] = useProperty([Api, "spell_ability", ""]);
+  const [spell] = useProperty([Api, `${spellAbility || "intelligence"}_mod`, 0]);
+  const mods = { strength, dexterity, proficiency, spell };
+
   return (
     <div className="dnd5e_inventory_container">
       <div className="dnd5e_inventory_toolbar">
@@ -156,6 +167,7 @@ export const Weapons5E = ({ Api }) => {
             key={weapon.id ?? `weapon_${index}_${weapon.name}`}
             Api={Api}
             item={weapon}
+            mods={mods}
             index={index}
             edit={edit}
             removeItem={removeWeapon}
@@ -179,7 +191,41 @@ export const Weapons5E = ({ Api }) => {
   );
 };
 
-const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateItem, onDrop }) => {
+// Automatic attack and damage: what it attacks with, its dice, proficiency and magic bonus.
+const WeaponRulesEditor = ({ item, onChange }) => {
+  const [dice, setDice] = React.useState(item.damageDice ?? "");
+  const [magic, setMagic] = React.useState(item.magicBonus ?? 0);
+  React.useEffect(() => setDice(item.damageDice ?? ""), [item.damageDice]);
+  React.useEffect(() => setMagic(item.magicBonus ?? 0), [item.magicBonus]);
+
+  return (
+    <div className="dnd5e_weapon_rules">
+      <label title="Work out attack and damage from your ability scores and proficiency bonus">
+        <input type="checkbox" checked={!!item.auto} onChange={(e) => onChange(setWeaponAuto(item, e.target.checked))} /> Auto
+      </label>
+      {item.auto && (
+        <>
+          <select aria-label="Ability" value={item.ability ?? "strength"} onChange={(e) => onChange({ ability: e.target.value })}>
+            {Object.entries(WEAPON_ABILITIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+          <label>
+            Dice
+            <input value={dice} placeholder="1d8" onChange={(e) => setDice(e.target.value)} onBlur={() => onChange({ damageDice: dice.trim() })} />
+          </label>
+          <label>
+            Magic +
+            <input value={magic} onChange={(e) => setMagic(e.target.value)} onBlur={() => onChange({ magicBonus: parseInt(magic, 10) || 0 })} />
+          </label>
+          <label>
+            <input type="checkbox" checked={item.proficient !== false} onChange={(e) => onChange({ proficient: e.target.checked })} /> Proficient
+          </label>
+        </>
+      )}
+    </div>
+  );
+};
+
+const WeaponItem = ({ Api, item, mods, index, removeItem, edit, onDragStart, updateItem, onDrop }) => {
   const [name, setName] = React.useState(item.name ?? "");
   const [attackBonus, setAttackBonus] = React.useState(item.attackBonus ?? "+0");
   const [damage, setDamage] = React.useState(item.damage ?? "");
@@ -193,6 +239,9 @@ const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateIte
     updateItem(index, { ...item, name, attackBonus, damage, damageType, action, actionArgs, ...overrides });
   };
 
+  // Calculated for an automatic weapon, else what was typed.
+  const numbers = weaponNumbers({ ...item, attackBonus, damage }, mods);
+
   const attack = () => {
     if (!item.action) return;
     let extraArgs = {};
@@ -202,12 +251,14 @@ const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateIte
     } catch {}
     Api.FireAction(item.action, {
       name: item.name,
-      attackBonus: item.attackBonus,
-      damage: item.damage,
+      ...weaponNumbers(item, mods),
       damageType: item.damageType,
       ...extraArgs,
     });
   };
+
+  // Only the calculation's fields: the typed ones are this row's own.
+  const rulesOf = ({ name: _n, attackBonus: _a, damage: _d, damageType: _t, action: _c, actionArgs: _g, ...rules }) => rules;
 
   const hasDetails = item.description || item.rarity || item.weaponCategory || item.itemType;
   const paragraphs = (item.description ?? "").split("\n\n").filter(Boolean);
@@ -261,11 +312,12 @@ const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateIte
         <div className="dnd5e_weapon_col_bonus">
           <input
             className="dnd5e_weapon_field_input"
-            value={attackBonus}
+            value={numbers.attackBonus}
             onChange={(e) => setAttackBonus(e.target.value)}
-            onBlur={() => save()}
+            onBlur={() => !item.auto && save()}
             placeholder="+0"
-            readOnly={!edit && false}
+            readOnly={!!item.auto}
+            title={item.auto ? "Calculated. Turn Auto off in Edit to type your own." : undefined}
           />
         </div>
         <div className="dnd5e_weapon_col_damage">
@@ -273,9 +325,10 @@ const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateIte
             <div className="dnd5e_weapon_damage_edit">
               <input
                 className="dnd5e_weapon_field_input"
-                value={damage}
+                value={numbers.damage}
                 onChange={(e) => setDamage(e.target.value)}
-                onBlur={() => save()}
+                onBlur={() => !item.auto && save()}
+                readOnly={!!item.auto}
                 placeholder="1d6"
               />
               <input
@@ -288,7 +341,7 @@ const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateIte
             </div>
           ) : (
             <span className="dnd5e_weapon_damage_label">
-              {damage}
+              {numbers.damage}
               {damageType ? <em> {damageType}</em> : null}
             </span>
           )}
@@ -308,6 +361,7 @@ const WeaponItem = ({ Api, item, index, removeItem, edit, onDragStart, updateIte
       </div>
       {edit && (
         <div className="dnd5e_inventory_edit_extras">
+          <WeaponRulesEditor item={item} onChange={(changes) => save(rulesOf(changes))} />
           <input
             className="dnd5e_inventory_action_input"
             placeholder="Action name (default: dnd_attack)"

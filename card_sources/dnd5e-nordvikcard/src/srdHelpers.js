@@ -111,6 +111,7 @@ export const spellFromSrd = (spell) => ({
   concentration: !!spell.duration?.[0]?.concentration,
   ritual: !!spell.meta?.ritual,
   prepared: false,
+  savingThrow: spell.savingThrow ?? [],
   action: "",
   actionArgs: "",
   description: entriesToText(spell.entries ?? []),

@@ -17,6 +17,10 @@ import { Bio5E } from "./components/Bio5E";
 import { Spells5E } from "./components/Spells5E";
 import { Feats5E } from "./components/Feats5E";
 import { Counters5E } from "./components/Counters5E";
+import { ArmorClass5E } from "./components/ArmorClass5E";
+import { PassivePerception5E } from "./components/PassivePerception5E";
+import { RollModeSwitch } from "./components/RollModeSwitch";
+import { withRollMode } from "./rollMode";
 
 // Resolves the game id first; the sheet layout lives in the game-wide "dnd5e_config".
 export default function App({ Api }) {
@@ -32,7 +36,12 @@ export default function App({ Api }) {
   return <CharacterSheet Api={Api} gameId={gameId} />;
 }
 
-function CharacterSheet({ Api, gameId }) {
+function CharacterSheet({ Api: cardApi, gameId }) {
+  // Advantage or disadvantage for the next d20 roll: every roll on the sheet goes through this Api.
+  const [rollMode, setRollMode] = React.useState("normal");
+  const rollModeRef = React.useRef(rollMode);
+  rollModeRef.current = rollMode;
+  const Api = React.useMemo(() => withRollMode(cardApi, () => rollModeRef.current, () => setRollMode("normal")), [cardApi]);
   const [config, setConfig] = React.useState(undefined);
   const [tab, setTab] = React.useState("stats");
   // Jumping between a feat and its counter: the tab to show and what to highlight there.
@@ -78,6 +87,7 @@ function CharacterSheet({ Api, gameId }) {
             {t.charAt(0).toUpperCase() + t.slice(1)}
           </div>
         ))}
+        <RollModeSwitch mode={rollMode} setMode={setRollMode} />
       </div>
 
       {/* Tabs stay mounted (display: none) so their property subscriptions persist.
@@ -92,9 +102,16 @@ function CharacterSheet({ Api, gameId }) {
           <CharacterInfo5E Api={Api} />
           <div className="dnd5e_stats_boxes">
             <ProficencyBonus5E Api={Api} />
-            <SingleValue5E Api={Api} propertyName="armor" label="Armor Class" />
-            <SingleValue5E Api={Api} propertyName="initiative" label="Initiative" rollLabel="Roll" rollOnClick={() => {}} />
+            <ArmorClass5E Api={Api} />
+            <SingleValue5E
+              Api={Api}
+              propertyName="initiative"
+              label="Initiative"
+              rollLabel="Roll"
+              rollOnClick={(bonus) => Api.FireAction("dnd5e/roll_initiative", { bonus })}
+            />
             <SingleValue5E Api={Api} propertyName="speed" label="Speed" />
+            {config.skills?.some((s) => s.name === "Perception") && <PassivePerception5E Api={Api} />}
           </div>
           <div className="dnd5e_stats_row">
             <SavingThrows5E Api={Api} attributesList={config.attributes} />

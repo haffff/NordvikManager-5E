@@ -227,6 +227,9 @@ function AppInner({ Api, gameId }) {
   const [imageContentProviderDraft, setImageContentProviderDraft] = useState(null)
   const [languageSourceUrlDraft, setLanguageSourceUrlDraft] = useState(null)
   const [proficiencySourceUrlDraft, setProficiencySourceUrlDraft] = useState(null)
+  const [savedHideRolls, setSavedHideRolls] = useGlobalProperty([Api, "dnd5e_hide_monster_rolls", "false", gameId])
+  const [hideRollsDraft, setHideRollsDraft] = useState(null) // null: as saved
+  const hideRolls = hideRollsDraft ?? (String(savedHideRolls) === "true")
   const [dirty, setDirty] = useState(false)
   const [tab, setTab] = useState("general")
 
@@ -278,6 +281,7 @@ function AppInner({ Api, gameId }) {
     setSavedImageContentProvider(imageContentProviderDraft)
     setSavedLanguageSourceUrl(languageSourceUrlDraft)
     setSavedProficiencySourceUrl(proficiencySourceUrlDraft)
+    if (hideRollsDraft !== null) setSavedHideRolls(String(hideRollsDraft))
     setDirty(false)
   }
 
@@ -289,6 +293,7 @@ function AppInner({ Api, gameId }) {
     setImageContentProviderDraft(savedImageContentProvider ?? "")
     setLanguageSourceUrlDraft(savedLanguageSourceUrl ?? "")
     setProficiencySourceUrlDraft(savedProficiencySourceUrl ?? "")
+    setHideRollsDraft(null)
     setPingStatus({})
     setDirty(false)
   }
@@ -431,6 +436,18 @@ function AppInner({ Api, gameId }) {
       <div className="settings-body">
         {tab === "general" && (
           <>
+            <section className="settings-section">
+              <div className="section-header">
+                <h2>Rolls</h2>
+              </div>
+              <label className="settings-check">
+                <input type="checkbox" checked={hideRolls} onChange={e => { setHideRollsDraft(e.target.checked); markDirty() }} />
+                Hide monster rolls from players
+              </label>
+              <div className="settings-field-hint">
+                What a GM rolls or uses on a monster card is shown only to that GM, and isn&apos;t kept in the chat history.
+              </div>
+            </section>
             <div className="settings-row">
             {/* ── Attributes ──────────────────────────────────────────────────── */}
             <section className="settings-section">

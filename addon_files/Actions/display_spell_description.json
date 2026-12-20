@@ -12,7 +12,7 @@
         "Label": "Show spell description in chat",
         "Template": "Text",
         "Title": "%name% (%levelLabel% %schoolLabel%)",
-        "Message": "Casting Time: %castingTime%   Range: %range%   Duration: %duration%\nComponents: %components%\n\n%description%"
+        "Message": "%castNote%Casting Time: %castingTime%   Range: %range%   Duration: %duration%\nComponents: %components%\n\n%description%"
       },
       "Type": "SendChat"
     }

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://raw.githubusercontent.com/haffff/NordvikManager-Addons/refs/heads/main/schemas/action.json",
+  "name": "apply_initiative",
+  "hook": 0,
+  "prefix": "dnd5e",
+  "isEnabled": true,
+  "content": [
+    {
+      "id": "877dbb1f-9c51-5ec3-ae32-4f28604ad574",
+      "Type": "RequirePermission",
+      "Data": {
+        "Label": "GMs only",
+        "EntityId": "%gameId%",
+        "Permission": "Edit",
+        "StopIfDenied": true
+      }
+    },
+    {
+      "id": "c0f5f872-47ae-5bd3-a12c-fb3c25babf85",
+      "Type": "Find",
+      "Data": {
+        "Label": "Tokens on the map the GM is looking at",
+        "What": "tokens",
+        "WithCard": true,
+        "Output": "init_tokens"
+      }
+    },
+    {
+      "id": "1dce49cf-140b-5ea1-ae45-b317529a4d94",
+      "Type": "TurnOrder",
+      "Data": {
+        "Label": "The turn order",
+        "Operation": "Get",
+        "Result": "init_order"
+      }
+    },
+    {
+      "id": "35bd0a94-7de3-5907-aac1-3387099d90b4",
+      "Type": "RunScript",
+      "Data": {
+        "Label": "Every token of the card, or a name when the map has none",
+        "Script": "var entries = (vars.init_order && vars.init_order.Entries) || [];\nvar same = function (a, b) { return String(a || \"\").toLowerCase() === String(b || \"\").toLowerCase(); };\nvar tokens = (vars.init_tokens || []).filter(function (t) { return same(t.cardId, vars.init_card); });\nvar add = [], change = [];\ntokens.forEach(function (t) {\n  var entry = entries.filter(function (e) { return same(e.ElementId, t.id); })[0];\n  if (entry) change.push({ entryId: entry.Id }); else add.push({ elementId: t.id, name: \"\" });\n});\nif (!tokens.length) {\n  var named = entries.filter(function (e) { return !e.ElementId && same(e.Name, vars.init_name); })[0];\n  if (named) change.push({ entryId: named.Id }); else add.push({ elementId: \"\", name: String(vars.init_name || \"Character\") });\n}\nreturn { init_add: add, init_change: change };"
+      }
+    },
+    {
+      "id": "160d4f26-a2d1-5fad-ab4f-ef815812e5b0",
+      "Type": "ForEach",
+      "Data": {
+        "Label": "Not in the turn order yet",
+        "Collection": "init_add",
+        "ItemName": "init_new",
+        "Do": [
+          {
+            "id": "a384eb5b-036c-535c-a879-02f8ccd60ebd",
+            "Type": "TurnOrder",
+            "Data": {
+              "Label": "Add",
+              "Operation": "Add",
+              "ElementId": "%init_new.elementId%",
+              "Name": "%init_new.name%",
+              "Initiative": "%init_value%"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "da584bf5-82d6-5f30-a3bc-85d008f235ac",
+      "Type": "ForEach",
+      "Data": {
+        "Label": "Already there",
+        "Collection": "init_change",
+        "ItemName": "init_old",
+        "Do": [
+          {
+            "id": "21d47510-042e-5fa9-a380-e3baa38e9f3b",
+            "Type": "TurnOrder",
+            "Data": {
+              "Label": "New initiative",
+              "Operation": "Initiative",
+              "EntryId": "%init_old.entryId%",
+              "Initiative": "%init_value%"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "5197f611-1726-57ba-ad3d-ee9ea26614bf",
+      "Type": "TurnOrder",
+      "Data": {
+        "Label": "Highest first",
+        "Operation": "Sort"
+      }
+    }
+  ],
+  "gmPermission": 31
+}
